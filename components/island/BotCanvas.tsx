@@ -1,0 +1,76 @@
+'use client';
+
+// A live bot face on a canvas, its eyes following the pointer.
+
+import {useEffect, useRef} from 'react';
+import {Bot, paletteFor, type BotForm, type ColorName, type ShapeName} from '@/lib/bot';
+
+export function BotCanvas({size, shape = 'circle', color = 'cloud', form = 'listening', expression = null, level = 0, follow = true}: {
+  size: number; shape?: ShapeName; color?: ColorName; form?: BotForm; expression?: string | null; level?: number; follow?: boolean;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const bot = useRef<Bot | null>(null);
+  const props = useRef({form, level, follow});
+  props.current = {form, level, follow};
+
+  bot.current ??= new Bot({shape, palette: paletteFor(color)});
+
+  useEffect(() => {
+    bot.current!.setShape(shape);
+  }, [shape]);
+  useEffect(() => {
+    bot.current!.palette = paletteFor(color);
+  }, [color]);
+  useEffect(() => {
+    bot.current!.setForm(form);
+  }, [form]);
+  useEffect(() => {
+    bot.current!.setExpression(expression);
+  }, [expression]);
+
+  useEffect(() => {
+    const canvas = ref.current!;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    const cr = canvas.getContext('2d')!;
+    let frame = 0;
+    let pointer: {x: number; y: number} | null = null;
+    let pointerAt = 0;
+    let visible = true;
+    const onMove = (e: PointerEvent) => {
+      const box = canvas.getBoundingClientRect();
+      const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+      pointer = {x: Math.max(-1, Math.min(1, (e.clientX - cx) / 400)), y: Math.max(-1, Math.min(1, (e.clientY - cy) / 300))};
+      pointerAt = performance.now();
+    };
+    window.addEventListener('pointermove', onMove, {passive: true});
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible && !frame)
+        frame = requestAnimationFrame(draw);
+    });
+    io.observe(canvas);
+    const start = performance.now();
+    const draw = (now: number) => {
+      frame = 0;
+      if (!visible)
+        return;
+      const b = bot.current!;
+      const recent = props.current.follow && pointer && now - pointerAt < 2500 ? pointer : null;
+      b.step((now - start) / 1000, recent, props.current.level);
+      cr.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cr.clearRect(0, 0, size, size);
+      b.paint(cr, size);
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(frame);
+      io.disconnect();
+      window.removeEventListener('pointermove', onMove);
+    };
+  }, [size]);
+
+  return <canvas ref={ref} style={{width: size, height: size, display: 'block', flex: 'none'}} aria-hidden />;
+}

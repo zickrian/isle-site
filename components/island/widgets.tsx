@@ -1,0 +1,148 @@
+'use client';
+
+// Small pieces shared by the island's views, after gnome-extension/src/widgets.js.
+
+import {useEffect, useRef, useState, type CSSProperties, type ReactNode} from 'react';
+
+export function Icon({name, size = 16, style, className}: {name: string; size?: number; style?: CSSProperties; className?: string}) {
+  if (name === 'isle-claude' || name === 'isle-openai')
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={`/icons/${name}.svg`} width={size} height={size} alt="" style={{display: 'block', ...style}} className={className} />;
+  const url = `url(/icons/${name}.svg)`;
+  return (
+    <span
+      aria-hidden
+      className={className}
+      style={{
+        display: 'inline-block', flex: 'none', width: size, height: size, backgroundColor: 'currentColor',
+        WebkitMaskImage: url, maskImage: url, WebkitMaskSize: 'contain', maskSize: 'contain',
+        WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat', WebkitMaskPosition: 'center', maskPosition: 'center', ...style,
+      }}
+    />
+  );
+}
+
+const REST = [0.45, 1, 0.7, 0.35];
+
+/** Four bars that dance while music plays and rest in a silhouette when it is paused. */
+export function MusicBars({playing, height = 14, color = '#fff'}: {playing: boolean; height?: number; color?: string}) {
+  const refs = useRef<(HTMLSpanElement | null)[]>([]);
+  useEffect(() => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    refs.current.forEach((bar, i) => {
+      if (!bar)
+        return;
+      if (!playing) {
+        bar.style.transition = 'transform 200ms ease-out, opacity 200ms';
+        bar.style.transform = `scaleY(${REST[i]})`;
+        bar.style.opacity = String(110 / 255);
+        return;
+      }
+      bar.style.opacity = '1';
+      const step = () => {
+        const ms = 180 + Math.random() * 220;
+        bar.style.transition = `transform ${ms}ms cubic-bezier(0.37, 0, 0.63, 1)`;
+        bar.style.transform = `scaleY(${0.25 + Math.random() * 0.75})`;
+        timers[i] = setTimeout(step, ms);
+      };
+      step();
+    });
+    return () => timers.forEach(clearTimeout);
+  }, [playing]);
+  return (
+    <span style={{display: 'inline-flex', gap: 2, height, alignItems: 'center', flex: 'none'}}>
+      {REST.map((r, i) => (
+        <span key={i} ref={el => { refs.current[i] = el; }}
+          style={{width: 3, height, borderRadius: 2, background: color, transform: `scaleY(${r})`, display: 'block'}} />
+      ))}
+    </span>
+  );
+}
+
+/** A progress ring that starts at 12 o'clock and runs clockwise with round caps. */
+export function Ring({size, value, width = 3, color = '#fff', track = 0.18, children, sweep = false}: {
+  size: number; value: number; width?: number; color?: string; track?: number; children?: ReactNode; sweep?: boolean;
+}) {
+  const [shown, setShown] = useState(sweep ? 0 : value);
+  useEffect(() => {
+    if (!sweep) {
+      setShown(value);
+      return;
+    }
+    const t = setTimeout(() => setShown(value), 350);
+    return () => clearTimeout(t);
+  }, [value, sweep]);
+  const r = (size - width) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <span style={{position: 'relative', width: size, height: size, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none'}}>
+      <svg width={size} height={size} style={{position: 'absolute', inset: 0, transform: 'rotate(-90deg)'}}>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`rgba(255,255,255,${track})`} strokeWidth={width} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0, Math.min(1, shown)))}
+          style={{transition: sweep ? 'stroke-dashoffset 1000ms cubic-bezier(0.33, 1, 0.68, 1)' : 'stroke-dashoffset 300ms ease-out, stroke 200ms'}} />
+      </svg>
+      {children}
+    </span>
+  );
+}
+
+/** Isle's slider: a 4 px track, a white fill and a knob that shows on hover. */
+export function Slider({value, onChange, style}: {value: number; onChange?: (v: number) => void; style?: CSSProperties}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState(false);
+  const pick = (clientX: number) => {
+    const box = ref.current!.getBoundingClientRect();
+    onChange?.(Math.max(0, Math.min(1, (clientX - box.left) / box.width)));
+  };
+  return (
+    <div
+      ref={ref}
+      className="group"
+      style={{position: 'relative', height: 16, flex: 1, cursor: onChange ? 'pointer' : 'default', touchAction: 'none', ...style}}
+      onPointerDown={e => {
+        if (!onChange)
+          return;
+        (e.target as HTMLElement).setPointerCapture(e.pointerId);
+        setDrag(true);
+        pick(e.clientX);
+      }}
+      onPointerMove={e => drag && pick(e.clientX)}
+      onPointerUp={() => setDrag(false)}
+    >
+      <div style={{position: 'absolute', left: 0, right: 0, top: 6, height: 4, borderRadius: 2, background: 'rgba(255,255,255,.2)'}} />
+      <div style={{position: 'absolute', left: 0, top: 6, height: 4, borderRadius: 2, background: '#fff', width: `${value * 100}%`}} />
+      <div className="opacity-0 group-hover:opacity-100" style={{position: 'absolute', top: 2, width: 12, height: 12, borderRadius: 6,
+        background: '#fff', left: `calc(${value * 100}% - 6px)`, transition: 'opacity 120ms', opacity: drag ? 1 : undefined}} />
+    </div>
+  );
+}
+
+export const fmt = (seconds: number) => {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+export const clock = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+/** Re-renders every `ms`, for clocks and progress. */
+export function useNow(ms = 1000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(t);
+  }, [ms]);
+  return now;
+}
+
+/** Round flat button, as `.isle-button`. */
+export function IconButton({icon, size = 16, onClick, label, pad = 6, round = false, style, active}: {
+  icon: string; size?: number; onClick?: () => void; label: string; pad?: number; round?: boolean; style?: CSSProperties; active?: boolean;
+}) {
+  return (
+    <button type="button" aria-label={label} title={label} onClick={onClick}
+      className={`isle-btn ${round ? 'isle-btn-round' : ''} ${active ? 'isle-btn-on' : ''}`} style={{padding: pad, ...style}}>
+      <Icon name={icon} size={size} />
+    </button>
+  );
+}
