@@ -7,6 +7,7 @@ import {AnimatePresence, motion} from 'motion/react';
 import {useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {GENTLE, ISLAND, Spring} from '@/lib/spring';
 import {paintRim, type RGB} from '@/lib/glow';
+import {traceNotch} from '@/lib/notch';
 import {paletteFor} from '@/lib/bot';
 import {coverColor} from '@/lib/colors';
 import {TRACKS} from './data';
@@ -34,10 +35,11 @@ export function IsleProvider({init, children}: {init?: IsleInit; children: React
   const [store] = useState(() => createIsleStore(init));
   useEffect(() => {
     const t = setInterval(() => store.getState().tickTimer(), 1000);
-    if (process.env.NODE_ENV !== 'production')
+    // The page's main island, for poking at from the console while developing.
+    if (process.env.NODE_ENV !== 'production' && !init)
       (window as unknown as {__isle: typeof store}).__isle = store;
     return () => clearInterval(t);
-  }, [store]);
+  }, [store, init]);
   return <IsleContext.Provider value={store}>{children}</IsleContext.Provider>;
 }
 
@@ -105,18 +107,7 @@ export function Island({areaHeight = 240, onReady}: {areaHeight?: number; onRead
     const left = (CANVAS_W - width) / 2;
     const right = left + width;
     const radius = Math.max(0, Math.min(r.value, height - shoulder, width / 2));
-    const outline = () => {
-      cr.beginPath();
-      cr.moveTo(left - shoulder, 0);
-      cr.lineTo(right + shoulder, 0);
-      cr.arc(right + shoulder, shoulder, shoulder, -Math.PI / 2, -Math.PI, true);
-      cr.lineTo(right, height - radius);
-      cr.arc(right - radius, height - radius, radius, 0, Math.PI / 2);
-      cr.arc(left + radius, height - radius, radius, Math.PI / 2, Math.PI);
-      cr.lineTo(left, shoulder);
-      cr.arc(left - shoulder, shoulder, shoulder, 0, -Math.PI / 2, true);
-      cr.closePath();
-    };
+    const outline = () => traceNotch(cr, left, width, height, radius, shoulder);
     outline();
     cr.fillStyle = '#000';
     cr.fill();
@@ -309,6 +300,8 @@ export function Island({areaHeight = 240, onReady}: {areaHeight?: number; onRead
       if (e.key !== 'Escape')
         return;
       const s = api.getState();
+      if (s.locked)
+        return;
       if (s.presentation === 'voice')
         s.closeVoice();
       else if (s.presentation === 'expanded')

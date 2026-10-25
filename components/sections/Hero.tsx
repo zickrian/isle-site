@@ -1,47 +1,65 @@
 'use client';
 
+import {motion, useScroll, useTransform} from 'motion/react';
+import {useRef} from 'react';
+import {asset} from '@/lib/asset';
 import {Desktop} from '../Desktop';
 import {Controls} from '../Controls';
-import {InstallCommand} from '../InstallCommand';
 import {Island} from '../island/Island';
+import {Icon} from '../island/widgets';
 import {Reveal} from '../Reveal';
 
 export function Hero() {
+  const demo = useRef<HTMLDivElement>(null);
+  // The desktop grows into place as it scrolls up into view.
+  const {scrollYProgress} = useScroll({target: demo, offset: ['start end', 'start 0.25']});
+  const scale = useTransform(scrollYProgress, [0, 1], [0.9, 1]);
+  const lift = useTransform(scrollYProgress, [0, 1], [40, 0]);
+
   return (
-    <section className="relative overflow-hidden pt-28 sm:pt-36">
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[900px] opacity-70"
-        style={{background: 'radial-gradient(60% 50% at 50% 20%, rgba(107,77,255,.28), transparent 70%), radial-gradient(40% 40% at 75% 35%, rgba(63,182,255,.16), transparent 70%)'}} />
-      <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
-        <Reveal className="mx-auto max-w-3xl text-center">
-          <h1 className="text-[56px] font-semibold leading-[1.02] tracking-[-0.045em] text-ink sm:text-[88px]">Meet Isle.</h1>
-          <p className="mt-4 text-[22px] font-medium tracking-[-0.02em] text-ink-2 sm:text-[28px]">A dynamic island for GNOME.</p>
-          <p className="mx-auto mt-5 max-w-2xl text-[16px] leading-relaxed text-ink-3 sm:text-[17px]">
-            Music with synced lyrics, calls, notifications, a focus timer, reminders, a calendar, a clipboard shelf,
-            your coding agents asking right there, and an assistant that installs and fixes things with the AI you already use.
-            All in a notch at the top of your screen.
+    <section className="relative isolate overflow-hidden">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[1100px]">
+        <div className="absolute inset-0 bg-cover bg-center opacity-55" style={{backgroundImage: `url(${asset('/wallpapers/isle-dusk.webp')})`}} />
+        <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,.35),rgba(0,0,0,.2)_30%,rgba(0,0,0,.85)_62%,#000_80%)]" />
+      </div>
+
+      <div className="mx-auto max-w-[1200px] px-4 pt-36 sm:px-6 sm:pt-44">
+        <Reveal className="mx-auto max-w-4xl text-center">
+          <p className="inline-flex items-center gap-2 text-[14px] font-medium text-white/70">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={asset('/icon.svg')} width={18} height={18} alt="" className="rounded-[5px]" />
+            A dynamic island for GNOME
+          </p>
+          <h1 className="mt-6 text-[60px] font-bold leading-[0.95] tracking-[-0.055em] text-white sm:text-[104px]">
+            Everything,
+            <span className="block font-serif text-[64px] font-normal italic tracking-[-0.02em] sm:text-[112px]">one hover away.</span>
+          </h1>
+          <p className="mx-auto mt-7 max-w-2xl text-[16.5px] leading-relaxed text-white/70 sm:text-[18px]">
+            Music with synced lyrics, calls, a focus timer, reminders, a calendar, a clipboard shelf, your coding agents asking right there,
+            and an assistant that installs and fixes things with the AI you already use. In a notch at the top of your screen.
           </p>
         </Reveal>
-        <Reveal delay={120} className="mx-auto mt-9 flex max-w-2xl flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-          <InstallCommand className="flex-1" />
-          <a href="https://github.com/zickrian/isle" className="inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-semibold text-ink hairline transition-colors hover:bg-white/[.06]">
-            <GitHubMark /> GitHub
+        <Reveal delay={120} className="mt-9 flex flex-wrap items-center justify-center gap-3">
+          <a href="#install" className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-[15px] font-semibold text-black transition-opacity hover:opacity-85">
+            <Icon name="isle-terminal-symbolic" size={15} /> Install Isle
+          </a>
+          <a href="#demo" className="inline-flex items-center gap-2 rounded-full bg-white/[.08] px-6 py-3 text-[15px] font-semibold text-white backdrop-blur transition-colors hairline hover:bg-white/[.14]">
+            Try the live demo <Icon name="isle-chevron-down-symbolic" size={12} />
           </a>
         </Reveal>
       </div>
 
-      <div>
-        <div id="demo" className="mx-auto mt-16 max-w-[1200px] scroll-mt-24 px-4 sm:mt-20 sm:px-6">
-          <Reveal delay={200}>
-            <Desktop>
-              <Island areaHeight={300} />
-            </Desktop>
-          </Reveal>
-          <p className="mt-5 text-center text-[14px] text-ink-4">
-            This is the real island, running in your browser. <span className="text-ink-2">Rest the pointer on it</span> to open it, or tap it.
-          </p>
-          <div className="mx-auto mt-10 max-w-[1000px] rounded-[28px] bg-white/[.03] p-5 hairline sm:p-7">
-            <Controls />
-          </div>
+      <div id="demo" ref={demo} className="mx-auto mt-20 max-w-[1240px] scroll-mt-20 px-4 sm:mt-24 sm:px-6">
+        <motion.div style={{scale, y: lift}} className="origin-top">
+          <Desktop>
+            <Island areaHeight={300} />
+          </Desktop>
+        </motion.div>
+        <p className="mt-6 text-center text-[14px] text-white/45">
+          The real island, running in your browser. <span className="text-white/80">Rest the pointer on it</span> to open it, or tap it.
+        </p>
+        <div className="mx-auto mt-12 max-w-[1000px]">
+          <Controls />
         </div>
       </div>
     </section>

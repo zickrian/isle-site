@@ -5,14 +5,14 @@
 import {useEffect, useRef, useState} from 'react';
 import {OUTPUTS, TRACKS} from '../data';
 import {useIsle, useIsleApi} from '../store';
-import {Icon, IconButton, MusicBars, Slider, fmt, useNow} from '../widgets';
+import {BUILD_TIME, Icon, IconButton, MusicBars, Slider, fmt, useNow} from '../widgets';
 
 function useProgress() {
   const api = useIsleApi();
-  useNow(250);
+  const now = useNow(250);
   const s = api.getState();
   const length = TRACKS[s.track].length;
-  const pos = s.position();
+  const pos = now === BUILD_TIME ? s.pos0 : s.position();
   return {pos, length};
 }
 

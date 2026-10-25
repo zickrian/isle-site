@@ -1,5 +1,6 @@
 import type {Metadata, Viewport} from 'next';
 import localFont from 'next/font/local';
+import {Instrument_Serif} from 'next/font/google';
 import './globals.css';
 import {asset} from '@/lib/asset';
 
@@ -8,6 +9,15 @@ const inter = localFont({
   variable: '--font-inter',
   display: 'swap',
   weight: '100 900',
+});
+
+// The italic half of each headline; downloaded at build time and served with the site.
+const serif = Instrument_Serif({
+  weight: '400',
+  style: ['italic'],
+  subsets: ['latin'],
+  variable: '--font-instrument',
+  display: 'swap',
 });
 
 export const metadata: Metadata = {
@@ -29,7 +39,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({children}: {children: React.ReactNode}) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${inter.variable} ${serif.variable}`}>
       <body className="font-sans antialiased">{children}</body>
     </html>
   );

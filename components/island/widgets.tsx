@@ -2,7 +2,7 @@
 
 // Small pieces shared by the island's views, after gnome-extension/src/widgets.js.
 
-import {useEffect, useRef, useState, type CSSProperties, type ReactNode} from 'react';
+import {useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode} from 'react';
 import {asset} from '@/lib/asset';
 
 export function Icon({name, size = 16, style, className}: {name: string; size?: number; style?: CSSProperties; className?: string}) {
@@ -126,14 +126,54 @@ export const fmt = (seconds: number) => {
 
 export const clock = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
-/** Re-renders every `ms`, for clocks and progress. */
+/** What the page is built with before it knows the time: the island's clock reads 9:41 until it loads. */
+export const BUILD_TIME = new Date(2026, 9, 23, 9, 41, 0).getTime();
+
+type Clock = {now: number; listeners: Set<() => void>; timer?: ReturnType<typeof setInterval>; subscribe: (l: () => void) => () => void; read: () => number};
+const clocks = new Map<number, Clock>();
+
+/** One shared ticker per interval; its subscribe and read stay the same across renders. */
+function clockFor(ms: number): Clock {
+  let c = clocks.get(ms);
+  if (c)
+    return c;
+  const clock: Clock = {
+    now: Date.now(),
+    listeners: new Set(),
+    read: () => clock.now,
+    subscribe: listener => {
+      clock.listeners.add(listener);
+      if (!clock.timer) {
+        const tick = () => {
+          clock.now = Date.now();
+          clock.listeners.forEach(l => l());
+        };
+        clock.timer = setInterval(tick, ms);
+        // Right after hydration, not inside it: the real time replaces BUILD_TIME at once.
+        setTimeout(tick, 0);
+      }
+      return () => {
+        clock.listeners.delete(listener);
+        if (!clock.listeners.size) {
+          clearInterval(clock.timer);
+          clock.timer = undefined;
+        }
+      };
+    },
+  };
+  clocks.set(ms, clock);
+  return clock;
+}
+
+const serverTime = () => BUILD_TIME;
+
+/**
+ * The time, re-read every `ms`, for clocks and progress. The static page and the first render in the
+ * browser both use BUILD_TIME, so they agree; the real time follows straight after.
+ */
 export function useNow(ms = 1000) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), ms);
-    return () => clearInterval(t);
-  }, [ms]);
-  return now;
+  const c = clockFor(ms);
+  return useSyncExternalStore(c.subscribe, c.read, serverTime);
 }
 
 /** Round flat button, as `.isle-button`. */

@@ -4,6 +4,7 @@ import {useState, type ReactNode} from 'react';
 import {INSTALL} from '../InstallCommand';
 import {Icon} from '../island/widgets';
 import {Reveal} from '../Reveal';
+import {Headline} from './Features';
 
 const Code = ({children}: {children: ReactNode}) => (
   <code className="rounded-md bg-white/[.07] px-1.5 py-0.5 font-mono text-[13px] text-ink-2">{children}</code>
@@ -28,7 +29,7 @@ export function Faq() {
       <div className="mx-auto grid max-w-[1200px] gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
         <Reveal>
           <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-ink-4">FAQ</p>
-          <h2 className="mt-4 text-[40px] font-semibold leading-[1.05] tracking-[-0.04em] text-ink sm:text-[52px]">Questions, answered.</h2>
+          <Headline plain="Questions," italic="answered." className="mt-4 text-[44px] sm:text-[60px]" />
           <p className="mt-5 max-w-sm text-[16px] leading-relaxed text-ink-3">
             Something else? Open an issue on <a className="text-ink-2 underline decoration-white/20 underline-offset-4 hover:decoration-white/60" href="https://github.com/zickrian/isle/issues">GitHub</a>.
           </p>

@@ -1,30 +1,18 @@
 'use client';
 
-// What Isle does, card by card, with Isle's own screenshots. Each card can show it on the demo island above.
+// What Isle does: each part on a panel of its own, most with a desktop whose island plays that part
+// by itself, then every page with Isle's own screenshot.
 
-import {useEffect, useRef, type ReactNode} from 'react';
-import type {StoreApi} from 'zustand';
+import type {ReactNode} from 'react';
 import {COLORS, SHAPES, type ColorName, type ShapeName} from '@/lib/bot';
+import {asset} from '@/lib/asset';
 import {BotCanvas} from '../island/BotCanvas';
-import {ENGINES, useIsleApi, type IsleStore} from '../island/store';
+import {useIsleApi, type IsleStore} from '../island/store';
 import {Icon} from '../island/widgets';
 import {Reveal} from '../Reveal';
 import {AppIcon, type Tint} from '../AppIcon';
-import {asset} from '@/lib/asset';
-
-type Api = StoreApi<IsleStore>;
-
-/** Scrolls up to the demo, then does `action` on its island. */
-function showOnDemo(api: Api, action: (s: IsleStore) => void) {
-  const demo = document.getElementById('demo');
-  demo?.scrollIntoView({behavior: 'smooth', block: 'start'});
-  setTimeout(() => {
-    const s = api.getState();
-    if (s.presentation === 'voice')
-      s.closeVoice();
-    action(api.getState());
-  }, 650);
-}
+import {Scene} from '../Scene';
+import {showOnDemo} from '../demo';
 
 type Card = {icon: string; tint: Tint; title: string; body: string; preview: string; try?: (s: IsleStore) => void};
 
@@ -61,72 +49,6 @@ const CARDS: Card[] = [
     try: s => s.open('usage')},
 ];
 
-function Clip({name}: {name: string}) {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const video = ref.current!;
-    const io = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting)
-        video.play().catch(() => {});
-      else
-        video.pause();
-    }, {threshold: 0.3});
-    io.observe(video);
-    return () => io.disconnect();
-  }, []);
-  return (
-    <div className="overflow-hidden rounded-[18px] bg-black hairline">
-      <video ref={ref} src={asset(`/video/${name}.mp4`)} poster={asset(`/video/${name}.webp`)} muted loop playsInline preload="metadata" aria-hidden
-        className="block h-auto w-full" />
-    </div>
-  );
-}
-
-/** A feature on a row of its own: what it is beside its words, and the thing itself full width below. */
-function Story({icon, tint, eyebrow, title, body, extra, children, onTry, tryLabel = 'Try it on the demo', compact = false}: {
-  icon: string; tint: Tint; eyebrow: string; title: string; body: ReactNode; extra?: ReactNode; children: ReactNode; onTry?: () => void; tryLabel?: string;
-  /** Half a row: words above, the thing itself at the bottom. */
-  compact?: boolean;
-}) {
-  const head = (
-    <div>
-      <div className="flex items-center gap-3">
-        <AppIcon icon={icon} tint={tint} size={34} />
-        <span className="text-[13px] font-semibold uppercase tracking-[0.1em] text-ink-4">{eyebrow}</span>
-      </div>
-      <h3 className={`mt-5 font-semibold leading-[1.1] tracking-[-0.03em] text-ink ${compact ? 'text-[26px] sm:text-[30px]' : 'text-[30px] sm:text-[38px]'}`}>{title}</h3>
-    </div>
-  );
-  const words = (
-    <div className="flex flex-col justify-end">
-      <div className={`leading-relaxed text-ink-3 ${compact ? 'text-[15px]' : 'text-[15.5px]'}`}>{body}</div>
-      {extra}
-      {onTry && (
-        <button type="button" onClick={onTry} className="mt-5 inline-flex w-fit items-center gap-1 text-[14px] font-semibold text-[#2997ff] hover:underline">
-          {tryLabel} <Icon name="isle-chevron-right-symbolic" size={11} />
-        </button>
-      )}
-    </div>
-  );
-  if (compact)
-    return (
-      <Reveal className="flex h-full flex-col rounded-[28px] bg-[#0c0c0e] p-6 hairline sm:p-8">
-        {head}
-        <div className="mt-4">{words}</div>
-        <div className="pt-8">{children}</div>
-      </Reveal>
-    );
-  return (
-    <Reveal className="rounded-[28px] bg-[#0c0c0e] p-6 hairline sm:p-10">
-      <div className="grid gap-6 lg:grid-cols-2 lg:gap-14">
-        {head}
-        {words}
-      </div>
-      <div className="mt-8 sm:mt-10">{children}</div>
-    </Reveal>
-  );
-}
-
 const LOOKS: [ShapeName, ColorName][] = [
   ['circle', 'cloud'], ['pebble', 'peach'], ['squircle', 'mint'], ['capsule', 'sky'],
   ['cloud', 'lavender'], ['hexagon', 'amber'], ['drop', 'coral'], ['ghost', 'graphite'],
@@ -135,13 +57,13 @@ const LOOKS: [ShapeName, ColorName][] = [
 function BotLooks() {
   const api = useIsleApi();
   return (
-    <div className="rounded-[18px] bg-black p-4 hairline sm:p-6">
-      <ul className="grid grid-cols-4 gap-x-1 gap-y-3">
+    <div className="mx-auto max-w-[920px]">
+      <ul className="grid grid-cols-4 gap-x-1 gap-y-3 sm:grid-cols-8">
         {LOOKS.map(([shape, color]) => (
           <li key={shape}>
             <button type="button" onClick={() => showOnDemo(api, s => { s.set({bot: {shape, color}}); s.openVoice(); })}
               className="group flex w-full flex-col items-center gap-1.5 rounded-[16px] py-2.5 transition-colors hover:bg-white/[.05]">
-              <BotCanvas size={48} shape={shape} color={color} />
+              <BotCanvas size={56} shape={shape} color={color} />
               <span className="text-[13px] font-medium text-ink-2">{SHAPES[shape].label}</span>
               <span className="-mt-1.5 text-[12px] text-ink-4">{COLORS[color].label}</span>
             </button>
@@ -178,114 +100,120 @@ const STATS = [
   {value: '7.5 MB', label: 'on disk, all of it'},
 ];
 
+/** A headline in two voices: plain, then the rest in italic serif. */
+export function Headline({plain, italic, as: Tag = 'h2', className = ''}: {plain: string; italic?: string; as?: 'h1' | 'h2' | 'h3'; className?: string}) {
+  return (
+    <Tag className={`font-bold leading-[1] tracking-[-0.05em] text-white ${className}`}>
+      {plain}
+      {italic && <> <span className="font-serif font-normal italic tracking-[-0.015em]">{italic}</span></>}
+    </Tag>
+  );
+}
+
+function Tags({items}: {items: ReactNode[]}) {
+  return (
+    <ul className="mx-auto mt-7 flex max-w-3xl flex-wrap justify-center gap-2">
+      {items.map((t, i) => (
+        <li key={i} className="inline-flex items-center gap-1.5 rounded-full bg-white/[.06] px-3.5 py-1.5 text-[13px] font-medium text-white/75 hairline">{t}</li>
+      ))}
+    </ul>
+  );
+}
+
+/** A part of Isle on a panel of its own: what it is, a few words on it, then the thing itself. */
+function Panel({id, plain, italic, body, tags, children}: {id?: string; plain: string; italic?: string; body: ReactNode; tags?: ReactNode[]; children: ReactNode}) {
+  return (
+    <Reveal soft className="pt-24 sm:pt-32">
+      <div id={id} className="mx-auto max-w-3xl text-center">
+        <Headline plain={plain} italic={italic} className="text-[44px] sm:text-[68px]" />
+        <p className="mx-auto mt-5 max-w-2xl text-[16.5px] leading-relaxed text-white/60">{body}</p>
+      </div>
+      {tags && <Tags items={tags} />}
+      <div className="mt-12 sm:mt-14">{children}</div>
+    </Reveal>
+  );
+}
+
+const Logo = ({name}: {name: string}) => <Icon name={name} size={13} />;
+
 export function Features() {
   const api = useIsleApi();
   return (
     <section id="features" className="scroll-mt-20 pt-32 sm:pt-40">
-      <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
-        <Reveal className="mx-auto max-w-3xl text-center">
-          <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-ink-4">Features</p>
-          <h2 className="mt-4 text-[40px] font-semibold leading-[1.05] tracking-[-0.04em] text-ink sm:text-[60px]">Everything, one hover away.</h2>
-          <p className="mx-auto mt-5 max-w-2xl text-[17px] leading-relaxed text-ink-3">
-            Rest the pointer on the notch and it opens with spring physics into a small panel, a tab for each page. Pass over it on the way elsewhere and it stays closed.
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
+        <Reveal className="mx-auto max-w-4xl text-center">
+          <Headline plain="Your desktop," italic="at a glance." className="text-[48px] sm:text-[80px]" />
+          <p className="mx-auto mt-6 max-w-2xl text-[17px] leading-relaxed text-white/60">
+            Isle turns the centre of the top bar into a black notch. At rest it shows the time and what is going on.
+            Rest the pointer on it and it opens with spring physics; pass over it and it stays closed.
           </p>
         </Reveal>
 
-        <div className="mt-16 flex flex-col gap-5">
-          <div className="grid gap-5 lg:grid-cols-2">
-          <Story compact icon="isle-sparkle-symbolic" tint="indigo" eyebrow="Assistant" title="Just ask."
-            body={<>Press <Kbd>Super</Kbd> <Kbd>I</Kbd> and say it, or type it, in English or Indonesian: play a song, find a file, put windows side by side, explain why the laptop is slow. It works step by step, each step checked, with the AI you already use.</>}
-            extra={
-              <div className="mt-5 flex flex-wrap gap-2">
-                {ENGINES.map(e => (
-                  <span key={e} className="inline-flex items-center gap-2 rounded-full bg-white/[.05] px-3 py-1.5 text-[13px] font-medium text-ink-2 hairline">
-                    {e === 'Claude Code' ? <Icon name="isle-claude" size={14} /> : e === 'Codex' ? <Icon name="isle-openai" size={14} /> : <Icon name="isle-sparkle-symbolic" size={13} />}
-                    {e}
-                  </span>
-                ))}
-              </div>
-            }
-            onTry={() => showOnDemo(api, s => s.openVoice())}>
-            <Clip name="ask-music" />
-          </Story>
+        <div className="flex flex-col">
+          <Panel plain="Just ask." italic="Isle does it."
+            body={<>Press Super+I and say it, or type it, in English or Indonesian: play a song, find a file, put windows side by side, install an app, explain why the laptop is slow. It works step by step, with the AI you already use, and asks before it runs anything.</>}
+            tags={[<><Logo name="isle-claude" /> Claude Code</>, <><Logo name="isle-openai" /> Codex</>, <><Logo name="isle-sparkle-symbolic" /> Antigravity</>,
+              'English and Indonesian', 'Speech on your computer', 'A command waits for Run', 'Carries on in the background']}>
+            <Scene kind="assistant" />
+          </Panel>
 
-          <Story compact icon="isle-lock-symbolic" tint="graphite" eyebrow="Installs and fixes" title="It asks before it runs anything."
-            body={'“Install LibreOffice”, “pasang codex”: it checks what your Linux has and shows the one command it wants to run, with what to know. Nothing runs until you press Run, and it checks the result before saying it worked.'}
-            onTry={() => showOnDemo(api, s => { s.openVoice(); setTimeout(() => api.getState().ask('Install VLC'), 400); })}>
-            <Clip name="card" />
-          </Story>
-          </div>
+          <Panel plain="Your coding agents ask." italic="Right here."
+            body="When Claude Code or Codex wants to run something, answer from the island without leaving your work: Deny, Allow or, for Claude Code, Always. When one is done, the island says what it did."
+            tags={['Claude Code', 'Codex', 'Deny, Allow, Always', 'Says when it’s done', 'Quiet while you’re in its window']}>
+            <Scene kind="agents" />
+          </Panel>
 
-          <div className="grid gap-5 lg:grid-cols-2">
-          <Story compact icon="isle-terminal-symbolic" tint="dark" eyebrow="Coding agents" title="Your agents ask. Right here."
-            body="When Claude Code or Codex wants to run something, answer from the island: Deny, Allow or, for Claude Code, Always. When one is done, the island says what it did. Answering in its terminal works as before."
-            onTry={() => showOnDemo(api, s => s.showAlert('approval', {project: 'shop', agent: 'Claude Code', command: 'git push origin main'}))}>
-            <Clip name="agent" />
-          </Story>
+          <Panel plain="Your music," italic="right at the top."
+            body="Spotify, YouTube in your browser, or any player, with its lyrics in time. The island widens and takes the cover’s colour; click a line to jump to it."
+            tags={['Spotify and YouTube', 'Any MPRIS player', 'Synced lyrics from LRCLIB', 'The cover’s colour', 'Volume and output']}>
+            <Scene kind="lyrics" />
+          </Panel>
 
-          <Story compact icon="isle-settings" tint="purple" eyebrow="Make it yours" title="A bot of your own."
-            body="Eight shapes, from a circle to a cloud or a ghost, eleven colours or your own, and a glow round the island that matches it. Its eyes follow your pointer. Pick one to see it on the demo.">
-            <BotLooks />
-          </Story>
-          </div>
-        </div>
+          <Panel plain="Right where" italic="you look."
+            body="Volume, Caps Lock, charging, AirPods, meetings with Join, notifications with Reply and reminders appear in the notch instead of the middle of the screen. Hold the pointer on one to keep it."
+            tags={['Charging and battery', 'Bluetooth devices', 'Meetings with Join', 'Reply to notifications', 'Privacy dots', 'Recording timer']}>
+            <Scene kind="alerts" />
+          </Panel>
 
-        <div className="mt-5 grid gap-5 md:grid-cols-2">
-          {CARDS.map((c, i) => (
-            <Reveal key={c.title} delay={(i % 2) * 80} className="group flex flex-col rounded-[24px] bg-[#0c0c0e] p-3 hairline">
-              <Preview name={c.preview} className="aspect-[770/215]" />
-              <div className="flex flex-1 flex-col px-3 pb-3 pt-5">
-                <div className="flex items-center gap-3">
-                  <AppIcon icon={c.icon} tint={c.tint} size={36} />
-                  <h3 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">{c.title}</h3>
-                </div>
-                <p className="mt-3 flex-1 text-[14.5px] leading-relaxed text-ink-3">{c.body}</p>
-                {c.try && (
-                  <button type="button" onClick={() => showOnDemo(api, c.try!)}
-                    className="mt-4 inline-flex w-fit items-center gap-1 text-[13.5px] font-semibold text-ink-4 transition-colors hover:text-[#2997ff] group-hover:text-[#2997ff]">
-                    Show me on the demo <Icon name="isle-chevron-right-symbolic" size={10} />
-                  </button>
-                )}
-              </div>
-            </Reveal>
-          ))}
-        </div>
-
-        <Reveal className="mt-5 grid items-center gap-8 rounded-[28px] bg-[#0c0c0e] p-6 hairline sm:p-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
-          <div>
-            <div className="flex items-center gap-3">
-              <AppIcon icon="isle-bolt" tint="green" size={34} />
-              <span className="text-[13px] font-semibold uppercase tracking-[0.1em] text-ink-4">Alerts</span>
+          <Panel id="pages" plain="And every page," italic="one hover away."
+            body="A tab for each, in the same black notch. Pick one to open it on the demo at the top.">
+            <div className="grid gap-x-8 gap-y-14 md:grid-cols-2">
+              {CARDS.map((c, i) => (
+                <Reveal soft key={c.title} delay={(i % 2) * 80} className="group flex flex-col">
+                  <Preview name={c.preview} className="aspect-[770/215]" />
+                  <div className="flex flex-1 flex-col px-1 pt-5">
+                    <div className="flex items-center gap-3">
+                      <AppIcon icon={c.icon} tint={c.tint} size={36} />
+                      <h3 className="text-[19px] font-semibold tracking-[-0.02em] text-white">{c.title}</h3>
+                    </div>
+                    <p className="mt-3 flex-1 text-[14.5px] leading-relaxed text-white/60">{c.body}</p>
+                    {c.try && (
+                      <button type="button" onClick={() => showOnDemo(api, c.try!)}
+                        className="mt-4 inline-flex w-fit items-center gap-1 text-[13.5px] font-semibold text-white/40 transition-colors hover:text-[#2997ff] group-hover:text-[#2997ff]">
+                        Show me on the demo <Icon name="isle-chevron-right-symbolic" size={10} />
+                      </button>
+                    )}
+                  </div>
+                </Reveal>
+              ))}
             </div>
-            <h3 className="mt-5 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-ink sm:text-[38px]">Right where you look.</h3>
-            <p className="mt-4 text-[15.5px] leading-relaxed text-ink-3">
-              Volume, brightness, Caps Lock, charging, low battery, AirPods, going offline, reminders, meetings with Join and
-              notifications with Reply, in the notch instead of the middle of the screen. Hold the pointer on one to keep it; its icon moves once as it appears.
-            </p>
-            <p className="mt-4 text-[14px] leading-relaxed text-ink-4">
-              Also: privacy dots while the camera, mic or screen sharing is on, a recording timer, a slim glass top bar, and quiet in fullscreen.
-            </p>
-            <button type="button" onClick={() => showOnDemo(api, s => s.showAlert('charging'))}
-              className="mt-5 inline-flex w-fit items-center gap-1 text-[14px] font-semibold text-[#2997ff] hover:underline">
-              Try one on the demo <Icon name="isle-chevron-right-symbolic" size={11} />
-            </button>
-          </div>
-          <Preview name="alerts" className="px-6 py-6" />
-        </Reveal>
+          </Panel>
 
-        <Reveal className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-[24px] bg-white/[.08] lg:grid-cols-4">
+          <Panel plain="Make it" italic="yours."
+            body="A bot of your own: eight shapes, from a circle to a cloud or a ghost, eleven colours or your own, and a glow round the island that matches it. Its eyes follow your pointer.">
+            <BotLooks />
+          </Panel>
+        </div>
+
+        <Reveal className="mt-28 grid grid-cols-2 gap-y-10 border-t border-white/[.08] pt-12 lg:grid-cols-4">
           {STATS.map(s => (
-            <div key={s.value} className="bg-[#0c0c0e] px-6 py-7">
-              <div className="text-[30px] font-semibold tracking-[-0.03em] text-ink sm:text-[36px]">{s.value}</div>
-              <div className="mt-1 text-[13.5px] text-ink-4">{s.label}</div>
+            <div key={s.value} className="px-2 text-center">
+              <div className="text-[32px] font-bold tracking-[-0.045em] text-white sm:text-[40px]">{s.value}</div>
+              <div className="mt-1 text-[13.5px] text-white/45">{s.label}</div>
             </div>
           ))}
         </Reveal>
       </div>
     </section>
   );
-}
-
-function Kbd({children}: {children: ReactNode}) {
-  return <kbd className="rounded-md bg-white/[.08] px-1.5 py-0.5 font-sans text-[13px] font-semibold text-ink-2 hairline">{children}</kbd>;
 }

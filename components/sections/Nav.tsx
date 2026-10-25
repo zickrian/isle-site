@@ -1,35 +1,175 @@
 'use client';
 
-import {useEffect, useState} from 'react';
-import {GitHubMark} from './Hero';
+// The site's navigation as an island: a black notch hanging from the top of the window, drawn and
+// sprung like Isle's. Rest the pointer on it and it opens into shortcuts that try things on the demo.
+
+import {useCallback, useEffect, useRef, useState} from 'react';
+import {GENTLE, ISLAND, Spring} from '@/lib/spring';
+import {traceNotch} from '@/lib/notch';
 import {asset} from '@/lib/asset';
+import {AppIcon, type Tint} from '../AppIcon';
+import {showOnDemo} from '../demo';
+import {useIsle, useIsleApi, type IsleStore} from '../island/store';
+import {Icon, MusicBars} from '../island/widgets';
+import {GitHubMark} from './Hero';
+
+const CANVAS_W = 900;
+const CANVAS_H = 240;
+const BAR_W = 620;
+const BAR_H = 44;
+const OPEN_W = 680;
+const OPEN_H = 196;
+const HOVER_DELAY = 120;
+const CLOSE_DELAY = 300;
+
+const LINKS = [
+  {label: 'Demo', href: '#demo'},
+  {label: 'Features', href: '#features'},
+  {label: 'Install', href: '#install'},
+  {label: 'FAQ', href: '#faq'},
+];
+
+const SHORTCUTS: {icon: string; tint: Tint; label: string; act: (s: IsleStore) => void}[] = [
+  {icon: 'isle-sparkle-symbolic', tint: 'indigo', label: 'Assistant', act: s => s.openVoice()},
+  {icon: 'isle-music', tint: 'pink', label: 'Music', act: s => { s.set({musicMode: 'player'}); s.open('music'); }},
+  {icon: 'isle-lyrics', tint: 'purple', label: 'Lyrics', act: s => { s.set({musicMode: 'lyrics', playing: true}); s.open('music'); }},
+  {icon: 'isle-timer', tint: 'orange', label: 'Focus', act: s => s.open('focus')},
+  {icon: 'isle-terminal-symbolic', tint: 'dark', label: 'Agents', act: s => s.showAlert('approval', {project: 'shop', agent: 'Claude Code', command: 'git push origin main'})},
+  {icon: 'isle-bolt', tint: 'green', label: 'Alerts', act: s => s.showAlert('charging')},
+];
 
 export function Nav() {
+  const api = useIsleApi();
+  const playing = useIsle(s => s.playing);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [open, setOpen] = useState(false);
+  const [narrow, setNarrow] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 12);
-    on();
-    window.addEventListener('scroll', on, {passive: true});
-    return () => window.removeEventListener('scroll', on);
+  const springs = useRef({w: new Spring(BAR_W, ISLAND), h: new Spring(BAR_H, ISLAND), r: new Spring(14, GENTLE), s: new Spring(12, GENTLE)});
+  const frame = useRef(0);
+  const timers = useRef<{open?: ReturnType<typeof setTimeout>; close?: ReturnType<typeof setTimeout>}>({});
+
+  const draw = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas)
+      return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (canvas.width !== CANVAS_W * dpr) {
+      canvas.width = CANVAS_W * dpr;
+      canvas.height = CANVAS_H * dpr;
+    }
+    const cr = canvas.getContext('2d')!;
+    cr.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cr.clearRect(0, 0, CANVAS_W, CANVAS_H);
+    const {w, h, r, s} = springs.current;
+    const width = Math.max(0, w.value), height = Math.max(0, h.value);
+    const shoulder = Math.min(s.value, height / 2);
+    traceNotch(cr, (CANVAS_W - width) / 2, width, height, Math.max(0, Math.min(r.value, height - shoulder, width / 2)), shoulder);
+    cr.fillStyle = '#000';
+    cr.fill();
+    // A hairline round it, so the notch reads on the black page.
+    cr.strokeStyle = 'rgba(255,255,255,.09)';
+    cr.lineWidth = 1;
+    cr.stroke();
   }, []);
+
+  const animate = useCallback(() => {
+    if (frame.current)
+      return;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const sp = springs.current;
+      let settled = true;
+      for (const spring of [sp.w, sp.h, sp.r, sp.s])
+        settled = spring.step(dt) && settled;
+      draw();
+      frame.current = settled ? 0 : requestAnimationFrame(tick);
+    };
+    frame.current = requestAnimationFrame(tick);
+  }, [draw]);
+
+  // Its size: a bar across the links, wider and taller when open; slimmer on a phone.
+  useEffect(() => {
+    const sp = springs.current;
+    const barW = narrow ? Math.min(window.innerWidth - 32, 420) : BAR_W;
+    sp.w.setTarget(open && !narrow ? OPEN_W : barW);
+    sp.h.setTarget(open && !narrow ? OPEN_H : BAR_H);
+    sp.r.setTarget(open ? 28 : 14);
+    sp.s.setTarget(open ? 18 : 12);
+    animate();
+  }, [open, narrow, animate]);
+
+  useEffect(() => {
+    const fit = () => setNarrow(window.innerWidth < 720);
+    const scroll = () => setScrolled(window.scrollY > 40);
+    fit();
+    scroll();
+    draw();
+    window.addEventListener('resize', fit);
+    window.addEventListener('scroll', scroll, {passive: true});
+    return () => {
+      window.removeEventListener('resize', fit);
+      window.removeEventListener('scroll', scroll);
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+    };
+  }, [draw]);
+
+  const enter = () => {
+    clearTimeout(timers.current.close);
+    timers.current.open = setTimeout(() => setOpen(true), HOVER_DELAY);
+  };
+  const leave = () => {
+    clearTimeout(timers.current.open);
+    timers.current.close = setTimeout(() => setOpen(false), CLOSE_DELAY);
+  };
+  const go = (act: (s: IsleStore) => void) => {
+    setOpen(false);
+    showOnDemo(api, act);
+  };
+
   return (
-    <header className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${scrolled ? 'border-b border-white/[.06] bg-black/60 backdrop-blur-xl' : 'border-b border-transparent'}`}>
-      <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-4 sm:px-6">
-        <a href="#" className="flex items-center gap-2 text-[19px] font-semibold tracking-[-0.045em] text-ink">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={asset('/icon.svg')} width={22} height={22} alt="" className="rounded-[6px]" />
-          Isle.
-        </a>
-        <nav className="flex items-center gap-1 text-[14px] text-ink-3">
-          <a href="#demo" className="hidden rounded-full px-3 py-1.5 transition-colors hover:text-white sm:inline">Demo</a>
-          <a href="#features" className="hidden rounded-full px-3 py-1.5 transition-colors hover:text-white sm:inline">Features</a>
-          <a href="#faq" className="hidden rounded-full px-3 py-1.5 transition-colors hover:text-white sm:inline">FAQ</a>
-          <a href="#install" className="rounded-full px-3 py-1.5 transition-colors hover:text-white">Install</a>
-          <a href="https://github.com/zickrian/isle" aria-label="Isle on GitHub"
-            className="ml-1 inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-[13px] font-semibold text-black transition-opacity hover:opacity-85">
-            <GitHubMark size={14} /> GitHub
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center">
+      <canvas ref={canvasRef} aria-hidden className="absolute left-1/2 top-0 -translate-x-1/2"
+        style={{width: CANVAS_W, height: CANVAS_H}} />
+      <div className="pointer-events-auto relative" onPointerEnter={e => e.pointerType !== 'touch' && enter()} onPointerLeave={leave}
+        style={{width: narrow ? 'calc(100vw - 32px)' : open ? OPEN_W : BAR_W, maxWidth: narrow ? 420 : undefined, height: open && !narrow ? OPEN_H : BAR_H}}>
+        <div className="mx-auto flex h-[44px] items-center justify-between pl-5 pr-2" style={{width: narrow ? '100%' : BAR_W}}>
+          <a href="#" className="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.045em] text-white">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={asset('/icon.svg')} width={20} height={20} alt="" className="rounded-[5px]" />
+            Isle.
+            <span className={`transition-opacity duration-300 ${scrolled ? 'opacity-100' : 'opacity-0'}`}><MusicBars playing={playing} height={11} /></span>
           </a>
-        </nav>
+          {!narrow && (
+            <nav className="flex items-center gap-0.5 text-[13.5px] text-white/60">
+              {LINKS.map(l => <a key={l.href} href={l.href} className="rounded-full px-3 py-1 transition-colors hover:bg-white/[.08] hover:text-white">{l.label}</a>)}
+            </nav>
+          )}
+          <a href="https://github.com/zickrian/isle" aria-label="Isle on GitHub"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-semibold text-black transition-opacity hover:opacity-85">
+            <GitHubMark size={13} /> GitHub
+          </a>
+        </div>
+        {!narrow && (
+          <div className={`px-5 pt-3 transition-[opacity,transform] ${open ? 'translate-y-0 opacity-100 delay-100 duration-300' : 'pointer-events-none -translate-y-2 opacity-0 duration-150'}`}>
+            <div className="flex items-center justify-between border-t border-white/[.08] pt-3">
+              <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-white/40">Try it on the demo</span>
+              <span className="flex items-center gap-1 text-[12px] text-white/40"><Icon name="isle-chevron-down-symbolic" size={10} /> scrolls to it</span>
+            </div>
+            <div className="mt-3 grid grid-cols-6 gap-1">
+              {SHORTCUTS.map(sc => (
+                <button key={sc.label} type="button" onClick={() => go(sc.act)}
+                  className="flex flex-col items-center gap-2 rounded-[16px] py-2.5 transition-colors hover:bg-white/[.07]">
+                  <AppIcon icon={sc.icon} tint={sc.tint} size={38} />
+                  <span className="text-[12px] font-medium text-white/80">{sc.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );
