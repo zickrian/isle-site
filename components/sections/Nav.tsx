@@ -11,6 +11,7 @@ import {AppIcon, type Tint} from '../AppIcon';
 import {showOnDemo} from '../demo';
 import {useIsle, useIsleApi, type IsleStore} from '../island/store';
 import {Icon, MusicBars} from '../island/widgets';
+import {SUPPORT} from './Footer';
 import {GitHubMark} from './Hero';
 
 const CANVAS_W = 900;
@@ -148,10 +149,16 @@ export function Nav() {
               {LINKS.map(l => <a key={l.href} href={l.href} className="rounded-full px-3 py-1 transition-colors hover:bg-white/[.08] hover:text-white">{l.label}</a>)}
             </nav>
           )}
-          <a href="https://github.com/zickrian/isle" aria-label="Isle on GitHub"
-            className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-semibold text-black transition-opacity hover:opacity-85">
-            <GitHubMark size={13} /> GitHub
-          </a>
+          <div className="flex items-center gap-1.5">
+            <a href={SUPPORT} aria-label="Buy me a coffee" title="Buy me a coffee"
+              className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-white/[.08] text-white/80 transition-colors hover:bg-white/[.16] hover:text-white">
+              <Icon name="isle-coffee-symbolic" size={15} />
+            </a>
+            <a href="https://github.com/zickrian/isle" aria-label="Isle on GitHub"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-semibold text-black transition-opacity hover:opacity-85">
+              <GitHubMark size={13} /> GitHub
+            </a>
+          </div>
         </div>
         {!narrow && (
           <div className={`px-5 pt-3 transition-[opacity,transform] ${open ? 'translate-y-0 opacity-100 delay-100 duration-300' : 'pointer-events-none -translate-y-2 opacity-0 duration-150'}`}>

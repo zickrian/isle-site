@@ -1,7 +1,10 @@
 import {GitHubMark} from './Hero';
 import {asset} from '@/lib/asset';
+import {Icon} from '../island/widgets';
 
 const REPO = 'https://github.com/zickrian/isle';
+/** Where people can buy Isle's maker a coffee. */
+export const SUPPORT = 'https://sociabuzz.com/zickrian/tribe';
 
 const COLUMNS: {title: string; links: {label: string; href: string}[]}[] = [
   {title: 'Product', links: [
@@ -40,9 +43,14 @@ export function Footer() {
               <p className="mt-4 text-[14px] leading-relaxed text-ink-4">
                 A notch-style island for the GNOME desktop, with the AI you already use.
               </p>
-              <a href={REPO} className="mt-6 inline-flex items-center gap-2 rounded-full bg-white/[.06] px-4 py-2 text-[13px] font-semibold text-ink-2 transition-colors hairline hover:bg-white/[.1] hover:text-white">
-                <GitHubMark size={14} /> zickrian/isle
-              </a>
+              <div className="mt-6 flex flex-wrap gap-2">
+                <a href={REPO} className="inline-flex items-center gap-2 rounded-full bg-white/[.06] px-4 py-2 text-[13px] font-semibold text-ink-2 transition-colors hairline hover:bg-white/[.1] hover:text-white">
+                  <GitHubMark size={14} /> zickrian/isle
+                </a>
+                <a href={SUPPORT} className="inline-flex items-center gap-2 rounded-full bg-white/[.06] px-4 py-2 text-[13px] font-semibold text-ink-2 transition-colors hairline hover:bg-white/[.1] hover:text-white">
+                  <Icon name="isle-coffee-symbolic" size={14} /> Buy me a coffee
+                </a>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
               {COLUMNS.map(col => (
