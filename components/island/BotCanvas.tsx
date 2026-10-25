@@ -5,6 +5,28 @@
 import {useEffect, useRef} from 'react';
 import {Bot, paletteFor, type BotForm, type ColorName, type ShapeName} from '@/lib/bot';
 
+// One frame loop for every bot on the page; each draws only while it is on screen.
+const painters = new Set<(now: number) => void>();
+let ticking = 0;
+const tick = (now: number) => {
+  painters.forEach(paint => {
+    try {
+      paint(now);
+    } catch (error) {
+      console.error('[bot]', error);
+    }
+  });
+  ticking = painters.size ? requestAnimationFrame(tick) : 0;
+};
+function addPainter(paint: (now: number) => void) {
+  painters.add(paint);
+  if (!ticking)
+    ticking = requestAnimationFrame(tick);
+  return () => {
+    painters.delete(paint);
+  };
+}
+
 export function BotCanvas({size, shape = 'circle', color = 'cloud', form = 'listening', expression = null, level = 0, follow = true}: {
   size: number; shape?: ShapeName; color?: ColorName; form?: BotForm; expression?: string | null; level?: number; follow?: boolean;
 }) {
@@ -34,10 +56,9 @@ export function BotCanvas({size, shape = 'circle', color = 'cloud', form = 'list
     canvas.width = Math.round(size * dpr);
     canvas.height = Math.round(size * dpr);
     const cr = canvas.getContext('2d')!;
-    let frame = 0;
     let pointer: {x: number; y: number} | null = null;
     let pointerAt = 0;
-    let visible = true;
+    let visible = false;
     const onMove = (e: PointerEvent) => {
       const box = canvas.getBoundingClientRect();
       const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
@@ -47,13 +68,10 @@ export function BotCanvas({size, shape = 'circle', color = 'cloud', form = 'list
     window.addEventListener('pointermove', onMove, {passive: true});
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (visible && !frame)
-        frame = requestAnimationFrame(draw);
     });
     io.observe(canvas);
     const start = performance.now();
-    const draw = (now: number) => {
-      frame = 0;
+    const remove = addPainter(now => {
       if (!visible)
         return;
       const b = bot.current!;
@@ -62,11 +80,9 @@ export function BotCanvas({size, shape = 'circle', color = 'cloud', form = 'list
       cr.setTransform(dpr, 0, 0, dpr, 0, 0);
       cr.clearRect(0, 0, size, size);
       b.paint(cr, size);
-      frame = requestAnimationFrame(draw);
-    };
-    frame = requestAnimationFrame(draw);
+    });
     return () => {
-      cancelAnimationFrame(frame);
+      remove();
       io.disconnect();
       window.removeEventListener('pointermove', onMove);
     };
