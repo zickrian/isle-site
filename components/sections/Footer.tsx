@@ -1,6 +1,3 @@
-import type {ReactNode} from 'react';
-import {InstallCommand} from '../InstallCommand';
-import {Reveal} from '../Reveal';
 import {GitHubMark} from './Hero';
 
 const REPO = 'https://github.com/zickrian/isle';
@@ -29,27 +26,7 @@ const COLUMNS: {title: string; links: {label: string; href: string}[]}[] = [
 export function Footer() {
   return (
     <footer className="mt-32 sm:mt-40">
-      <section id="install" className="mx-auto max-w-[1200px] scroll-mt-24 px-4 sm:px-6">
-        <Reveal className="grid gap-10 rounded-[32px] bg-[#0c0c0e] p-7 hairline sm:p-12 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-16">
-          <div>
-            <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-ink-4">Install</p>
-            <h2 className="mt-4 text-[36px] font-semibold leading-[1.05] tracking-[-0.04em] text-ink sm:text-[48px]">Put it at the top of your screen.</h2>
-            <p className="mt-4 max-w-md text-[16px] leading-relaxed text-ink-3">
-              One command, installed for you only: no root, no compiler, nothing to clone. Run it again to update.
-            </p>
-          </div>
-          <div className="flex min-w-0 flex-col gap-5">
-            <Step n={1} title="Run this in a terminal">
-              <InstallCommand />
-            </Step>
-            <Step n={2} title="Log out and back in">
-              <p className="text-[14px] leading-relaxed text-ink-4">GNOME Shell loads a new extension at login. On X11 with GNOME 46–48, <span className="text-ink-3">Alt+F2</span>, <span className="text-ink-3">r</span> and Enter works too.</p>
-            </Step>
-          </div>
-        </Reveal>
-      </section>
-
-      <div className="relative mt-28 border-t border-white/[.08] bg-[#09090b]">
+      <div className="relative border-t border-white/[.08] bg-[#09090b]">
         <Notch />
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
           <div className="grid gap-12 pb-14 pt-20 md:grid-cols-[1.3fr_2fr]">
@@ -88,18 +65,6 @@ export function Footer() {
         </div>
       </div>
     </footer>
-  );
-}
-
-function Step({n, title, children}: {n: number; title: string; children: ReactNode}) {
-  return (
-    <div className="flex gap-4">
-      <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1c1c1e] text-[13px] font-semibold text-ink-2 hairline">{n}</span>
-      <div className="min-w-0 flex-1">
-        <p className="mb-2.5 text-[15px] font-semibold text-ink">{title}</p>
-        {children}
-      </div>
-    </div>
   );
 }
 
