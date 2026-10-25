@@ -39,13 +39,20 @@ export function Hero() {
             and an assistant that installs and fixes things with the AI you already use. In a notch at the top of your screen.
           </p>
         </Reveal>
-        <Reveal delay={120} className="mt-9 flex flex-wrap items-center justify-center gap-3">
-          <a href="#install" className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-[15px] font-semibold text-black transition-opacity hover:opacity-85">
-            <Icon name="isle-terminal-symbolic" size={15} /> Install Isle
-          </a>
-          <a href="#demo" className="inline-flex items-center gap-2 rounded-full bg-white/[.08] px-6 py-3 text-[15px] font-semibold text-white backdrop-blur transition-colors hairline hover:bg-white/[.14]">
-            Try the live demo <Icon name="isle-chevron-down-symbolic" size={12} />
-          </a>
+        <Reveal delay={120} className="mt-9">
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <a href="#install" className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-[15px] font-semibold text-black transition-opacity hover:opacity-85">
+              <Icon name="isle-terminal-symbolic" size={15} /> Try Isle
+            </a>
+            <a href="#demo" className="inline-flex items-center gap-2 rounded-full bg-white/[.08] px-6 py-3 text-[15px] font-semibold text-white backdrop-blur transition-colors hairline hover:bg-white/[.14]">
+              Try the live demo <Icon name="isle-chevron-down-symbolic" size={12} />
+            </a>
+          </div>
+          <p className="mt-5 text-center text-[13px] text-white/45">
+            <span className="whitespace-nowrap">Works on <span className="text-white/70">Linux</span> with GNOME 46–51</span>
+            <span className="hidden sm:inline"> · </span>
+            <span className="block whitespace-nowrap sm:inline"><span className="text-white/70">Windows</span> coming soon</span>
+          </p>
         </Reveal>
       </div>
 

@@ -45,6 +45,7 @@ export function Nav() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [open, setOpen] = useState(false);
   const [narrow, setNarrow] = useState(false);
+  const [viewport, setViewport] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const springs = useRef({w: new Spring(BAR_W, ISLAND), h: new Spring(BAR_H, ISLAND), r: new Spring(14, GENTLE), s: new Spring(12, GENTLE)});
   const frame = useRef(0);
@@ -91,19 +92,22 @@ export function Nav() {
     frame.current = requestAnimationFrame(tick);
   }, [draw]);
 
-  // Its size: a bar across the links, wider and taller when open; slimmer on a phone.
+  // Its size: a bar across the links, wider and taller when open; on a phone, the window's width as it is now.
   useEffect(() => {
     const sp = springs.current;
-    const barW = narrow ? Math.min(window.innerWidth - 32, 420) : BAR_W;
+    const barW = narrow ? Math.max(0, Math.min(viewport - 32, 420)) : BAR_W;
     sp.w.setTarget(open && !narrow ? OPEN_W : barW);
     sp.h.setTarget(open && !narrow ? OPEN_H : BAR_H);
     sp.r.setTarget(open ? 28 : 14);
     sp.s.setTarget(open ? 18 : 12);
     animate();
-  }, [open, narrow, animate]);
+  }, [open, narrow, viewport, animate]);
 
   useEffect(() => {
-    const fit = () => setNarrow(window.innerWidth < 720);
+    const fit = () => {
+      setViewport(window.innerWidth);
+      setNarrow(window.innerWidth < 720);
+    };
     const scroll = () => setScrolled(window.scrollY > 40);
     fit();
     scroll();
