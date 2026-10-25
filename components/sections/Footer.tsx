@@ -1,4 +1,5 @@
 import {GitHubMark} from './Hero';
+import {asset} from '@/lib/asset';
 
 const REPO = 'https://github.com/zickrian/isle';
 
@@ -33,7 +34,7 @@ export function Footer() {
             <div className="max-w-sm">
               <a href="#" className="inline-flex items-center gap-2.5 text-[20px] font-semibold tracking-[-0.045em] text-ink">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/icon.svg" width={26} height={26} alt="" />
+                <img src={asset('/icon.svg')} width={26} height={26} alt="" />
                 Isle.
               </a>
               <p className="mt-4 text-[14px] leading-relaxed text-ink-4">

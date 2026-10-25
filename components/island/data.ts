@@ -1,10 +1,12 @@
 // The demo's made-up content: songs, reminders, clips, events and notifications.
 
+import {asset} from '@/lib/asset';
+
 export type Track = {title: string; artist: string; album: string; cover: string; length: number; lyrics: [number, string][]};
 
 export const TRACKS: Track[] = [
   {
-    title: 'Monument Valley', artist: 'Lumen Coast', album: 'Desert Light', cover: '/covers/sunset.webp', length: 214,
+    title: 'Monument Valley', artist: 'Lumen Coast', album: 'Desert Light', cover: asset('/covers/sunset.webp'), length: 214,
     lyrics: [
       [0, ''], [6.5, 'Headlights on the canyon wall'], [10.5, 'Radio low, the engine hums'],
       [14.5, 'Every road was ours tonight'], [18.5, 'Dust and gold behind us'], [22.5, 'Singing all the way home'],
@@ -15,14 +17,14 @@ export const TRACKS: Track[] = [
     ],
   },
   {
-    title: 'Neon Rain', artist: 'Night Arcade', album: 'Afterglow', cover: '/covers/neon.webp', length: 187,
+    title: 'Neon Rain', artist: 'Night Arcade', album: 'Afterglow', cover: asset('/covers/neon.webp'), length: 187,
     lyrics: [
       [0, ''], [5, 'City lights in violet'], [9, 'Puddles full of signs'], [13, 'Walking where the music goes'],
       [17, 'Neon rain on every line'], [21, ''], [26, 'Hold me in the afterglow'], [30, 'Till the morning shows'],
     ],
   },
   {
-    title: 'Low Tide', artist: 'Sea Glass', album: 'Shorelines', cover: '/covers/tide.webp', length: 241,
+    title: 'Low Tide', artist: 'Sea Glass', album: 'Shorelines', cover: asset('/covers/tide.webp'), length: 241,
     lyrics: [
       [0, ''], [7, 'Salt along the window'], [11, 'Slow waves fold the sand'], [15, 'Everything that leaves comes back'],
       [19, 'Low tide in my hands'], [23, ''],
@@ -51,14 +53,14 @@ export type Clip =
 export const CLIPS: Clip[] = [
   {id: 1, kind: 'text', text: 'Meeting moved to Thursday 10:00, same room. Bring the printed deck.', app: 'chat', age: '2m', pinned: true},
   {id: 2, kind: 'link', host: 'github.com', url: 'github.com/zickrian/isle', app: 'web', age: '10m'},
-  {id: 3, kind: 'image', src: '/wallpapers/isle-dusk.webp', size: '1600×1000', app: 'image', age: '1h'},
+  {id: 3, kind: 'image', src: asset('/wallpapers/isle-dusk.webp'), size: '1600×1000', app: 'image', age: '1h'},
   {id: 4, kind: 'file', name: 'Quarterly report.pdf', more: 0, app: 'files', age: '2h'},
   {id: 5, kind: 'text', text: 'git push origin main', app: 'terminal', age: 'Mon', code: true},
 ];
 
 export type FileItem = {id: number; name: string; thumb?: string; icon?: string};
 export const FILES: FileItem[] = [
-  {id: 1, name: 'Shore at dusk.webp', thumb: '/wallpapers/dusk.webp'},
+  {id: 1, name: 'Shore at dusk.webp', thumb: asset('/wallpapers/dusk.webp')},
   {id: 2, name: 'Invoice October.pdf', icon: 'pdf'},
   {id: 3, name: 'notes.txt', icon: 'text'},
 ];

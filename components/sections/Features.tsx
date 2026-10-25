@@ -10,6 +10,7 @@ import {ENGINES, useIsleApi, type IsleStore} from '../island/store';
 import {Icon} from '../island/widgets';
 import {Reveal} from '../Reveal';
 import {AppIcon, type Tint} from '../AppIcon';
+import {asset} from '@/lib/asset';
 
 type Api = StoreApi<IsleStore>;
 
@@ -75,7 +76,7 @@ function Clip({name}: {name: string}) {
   }, []);
   return (
     <div className="overflow-hidden rounded-[18px] bg-black hairline">
-      <video ref={ref} src={`/video/${name}.mp4`} poster={`/video/${name}.webp`} muted loop playsInline preload="metadata" aria-hidden
+      <video ref={ref} src={asset(`/video/${name}.mp4`)} poster={asset(`/video/${name}.webp`)} muted loop playsInline preload="metadata" aria-hidden
         className="block h-auto w-full" />
     </div>
   );
@@ -165,7 +166,7 @@ function Preview({name, className = ''}: {name: string; className?: string}) {
   return (
     <div className={`flex items-center justify-center overflow-hidden rounded-[16px] bg-[#16161a] hairline ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/previews/${name}.webp`} alt="" loading="lazy" className="block h-auto max-h-full w-full object-contain" />
+      <img src={asset(`/previews/${name}.webp`)} alt="" loading="lazy" className="block h-auto max-h-full w-full object-contain" />
     </div>
   );
 }

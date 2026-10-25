@@ -3,12 +3,13 @@
 // Small pieces shared by the island's views, after gnome-extension/src/widgets.js.
 
 import {useEffect, useRef, useState, type CSSProperties, type ReactNode} from 'react';
+import {asset} from '@/lib/asset';
 
 export function Icon({name, size = 16, style, className}: {name: string; size?: number; style?: CSSProperties; className?: string}) {
   if (name === 'isle-claude' || name === 'isle-openai')
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={`/icons/${name}.svg`} width={size} height={size} alt="" style={{display: 'block', ...style}} className={className} />;
-  const url = `url(/icons/${name}.svg)`;
+    return <img src={asset(`/icons/${name}.svg`)} width={size} height={size} alt="" style={{display: 'block', ...style}} className={className} />;
+  const url = `url(${asset(`/icons/${name}.svg`)})`;
   return (
     <span
       aria-hidden

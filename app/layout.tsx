@@ -1,6 +1,7 @@
 import type {Metadata, Viewport} from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
+import {asset} from '@/lib/asset';
 
 const inter = localFont({
   src: '../public/fonts/InterVariable.ttf',
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
     title: 'Isle — A dynamic island for GNOME',
     description: 'Everything, one hover away. Free and open source.',
   },
-  icons: {icon: '/icon.svg'},
+  icons: {icon: asset('/icon.svg')},
 };
 
 export const viewport: Viewport = {

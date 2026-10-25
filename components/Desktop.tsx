@@ -5,8 +5,9 @@
 
 import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {Icon} from './island/widgets';
+import {asset} from '@/lib/asset';
 
-export function Desktop({children, width = 1120, height = 560, wallpaper = '/wallpapers/isle-dusk.webp', window: showWindow = true, mobileWidth = 760}: {
+export function Desktop({children, width = 1120, height = 560, wallpaper = asset('/wallpapers/isle-dusk.webp'), window: showWindow = true, mobileWidth = 760}: {
   children: ReactNode; width?: number; height?: number; wallpaper?: string; window?: boolean; mobileWidth?: number;
 }) {
   const outer = useRef<HTMLDivElement>(null);

@@ -2,6 +2,7 @@
 
 import {useEffect, useState} from 'react';
 import {GitHubMark} from './Hero';
+import {asset} from '@/lib/asset';
 
 export function Nav() {
   const [scrolled, setScrolled] = useState(false);
@@ -16,7 +17,7 @@ export function Nav() {
       <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-4 sm:px-6">
         <a href="#" className="flex items-center gap-2 text-[19px] font-semibold tracking-[-0.045em] text-ink">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon.svg" width={22} height={22} alt="" className="rounded-[6px]" />
+          <img src={asset('/icon.svg')} width={22} height={22} alt="" className="rounded-[6px]" />
           Isle.
         </a>
         <nav className="flex items-center gap-1 text-[14px] text-ink-3">
