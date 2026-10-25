@@ -82,28 +82,44 @@ function Clip({name}: {name: string}) {
 }
 
 /** A feature on a row of its own: what it is beside its words, and the thing itself full width below. */
-function Story({icon, tint, eyebrow, title, body, extra, children, onTry, tryLabel = 'Try it on the demo'}: {
+function Story({icon, tint, eyebrow, title, body, extra, children, onTry, tryLabel = 'Try it on the demo', compact = false}: {
   icon: string; tint: Tint; eyebrow: string; title: string; body: ReactNode; extra?: ReactNode; children: ReactNode; onTry?: () => void; tryLabel?: string;
+  /** Half a row: words above, the thing itself at the bottom. */
+  compact?: boolean;
 }) {
+  const head = (
+    <div>
+      <div className="flex items-center gap-3">
+        <AppIcon icon={icon} tint={tint} size={34} />
+        <span className="text-[13px] font-semibold uppercase tracking-[0.1em] text-ink-4">{eyebrow}</span>
+      </div>
+      <h3 className={`mt-5 font-semibold leading-[1.1] tracking-[-0.03em] text-ink ${compact ? 'text-[26px] sm:text-[30px]' : 'text-[30px] sm:text-[38px]'}`}>{title}</h3>
+    </div>
+  );
+  const words = (
+    <div className="flex flex-col justify-end">
+      <div className={`leading-relaxed text-ink-3 ${compact ? 'text-[15px]' : 'text-[15.5px]'}`}>{body}</div>
+      {extra}
+      {onTry && (
+        <button type="button" onClick={onTry} className="mt-5 inline-flex w-fit items-center gap-1 text-[14px] font-semibold text-[#2997ff] hover:underline">
+          {tryLabel} <Icon name="isle-chevron-right-symbolic" size={11} />
+        </button>
+      )}
+    </div>
+  );
+  if (compact)
+    return (
+      <Reveal className="flex h-full flex-col rounded-[28px] bg-[#0c0c0e] p-6 hairline sm:p-8">
+        {head}
+        <div className="mt-4">{words}</div>
+        <div className="mt-auto pt-8">{children}</div>
+      </Reveal>
+    );
   return (
     <Reveal className="rounded-[28px] bg-[#0c0c0e] p-6 hairline sm:p-10">
       <div className="grid gap-6 lg:grid-cols-2 lg:gap-14">
-        <div>
-          <div className="flex items-center gap-3">
-            <AppIcon icon={icon} tint={tint} size={34} />
-            <span className="text-[13px] font-semibold uppercase tracking-[0.1em] text-ink-4">{eyebrow}</span>
-          </div>
-          <h3 className="mt-5 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-ink sm:text-[38px]">{title}</h3>
-        </div>
-        <div className="flex flex-col justify-end">
-          <div className="text-[15.5px] leading-relaxed text-ink-3">{body}</div>
-          {extra}
-          {onTry && (
-            <button type="button" onClick={onTry} className="mt-5 inline-flex w-fit items-center gap-1 text-[14px] font-semibold text-[#2997ff] hover:underline">
-              {tryLabel} <Icon name="isle-chevron-right-symbolic" size={11} />
-            </button>
-          )}
-        </div>
+        {head}
+        {words}
       </div>
       <div className="mt-8 sm:mt-10">{children}</div>
     </Reveal>
@@ -119,12 +135,12 @@ function BotLooks() {
   const api = useIsleApi();
   return (
     <div className="rounded-[18px] bg-black p-4 hairline sm:p-6">
-      <ul className="grid grid-cols-4 gap-x-2 gap-y-6 sm:grid-cols-8">
+      <ul className="grid grid-cols-4 gap-x-1 gap-y-3">
         {LOOKS.map(([shape, color]) => (
           <li key={shape}>
             <button type="button" onClick={() => showOnDemo(api, s => { s.set({bot: {shape, color}}); s.openVoice(); })}
-              className="group flex w-full flex-col items-center gap-2 rounded-[16px] py-3 transition-colors hover:bg-white/[.05]">
-              <BotCanvas size={56} shape={shape} color={color} />
+              className="group flex w-full flex-col items-center gap-1.5 rounded-[16px] py-2.5 transition-colors hover:bg-white/[.05]">
+              <BotCanvas size={48} shape={shape} color={color} />
               <span className="text-[13px] font-medium text-ink-2">{SHAPES[shape].label}</span>
               <span className="-mt-1.5 text-[12px] text-ink-4">{COLORS[color].label}</span>
             </button>
@@ -175,7 +191,8 @@ export function Features() {
         </Reveal>
 
         <div className="mt-16 flex flex-col gap-5">
-          <Story icon="isle-sparkle-symbolic" tint="indigo" eyebrow="Assistant" title="Just ask."
+          <div className="grid gap-5 lg:grid-cols-2">
+          <Story compact icon="isle-sparkle-symbolic" tint="indigo" eyebrow="Assistant" title="Just ask."
             body={<>Press <Kbd>Super</Kbd> <Kbd>I</Kbd> and say it, or type it, in English or Indonesian: play a song, find a file, put windows side by side, explain why the laptop is slow. It works step by step, each step checked, with the AI you already use.</>}
             extra={
               <div className="mt-5 flex flex-wrap gap-2">
@@ -191,22 +208,25 @@ export function Features() {
             <Clip name="ask-music" />
           </Story>
 
-          <Story icon="isle-lock-symbolic" tint="graphite" eyebrow="Installs and fixes" title="It asks before it runs anything."
+          <Story compact icon="isle-lock-symbolic" tint="graphite" eyebrow="Installs and fixes" title="It asks before it runs anything."
             body={'“Install LibreOffice”, “pasang codex”: it checks what your Linux has and shows the one command it wants to run, with what to know. Nothing runs until you press Run, and it checks the result before saying it worked.'}
             onTry={() => showOnDemo(api, s => { s.openVoice(); setTimeout(() => api.getState().ask('Install VLC'), 400); })}>
             <Clip name="card" />
           </Story>
+          </div>
 
-          <Story icon="isle-terminal-symbolic" tint="dark" eyebrow="Coding agents" title="Your agents ask. Right here."
+          <div className="grid gap-5 lg:grid-cols-2">
+          <Story compact icon="isle-terminal-symbolic" tint="dark" eyebrow="Coding agents" title="Your agents ask. Right here."
             body="When Claude Code or Codex wants to run something, answer from the island: Deny, Allow or, for Claude Code, Always. When one is done, the island says what it did. Answering in its terminal works as before."
             onTry={() => showOnDemo(api, s => s.showAlert('approval', {project: 'shop', agent: 'Claude Code', command: 'git push origin main'}))}>
             <Clip name="agent" />
           </Story>
 
-          <Story icon="isle-settings" tint="purple" eyebrow="Make it yours" title="A bot of your own."
+          <Story compact icon="isle-settings" tint="purple" eyebrow="Make it yours" title="A bot of your own."
             body="Eight shapes, from a circle to a cloud or a ghost, eleven colours or your own, and a glow round the island that matches it. Its eyes follow your pointer. Pick one to see it on the demo.">
             <BotLooks />
           </Story>
+          </div>
         </div>
 
         <div className="mt-5 grid gap-5 md:grid-cols-2">
