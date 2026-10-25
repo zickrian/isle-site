@@ -112,7 +112,7 @@ function Story({icon, tint, eyebrow, title, body, extra, children, onTry, tryLab
       <Reveal className="flex h-full flex-col rounded-[28px] bg-[#0c0c0e] p-6 hairline sm:p-8">
         {head}
         <div className="mt-4">{words}</div>
-        <div className="mt-auto pt-8">{children}</div>
+        <div className="pt-8">{children}</div>
       </Reveal>
     );
   return (
