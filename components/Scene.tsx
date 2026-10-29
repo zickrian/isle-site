@@ -105,7 +105,7 @@ function Player({kind, active, manual}: {kind: SceneKind; active: boolean; manua
   return null;
 }
 
-export function Scene({kind, height = 360}: {kind: SceneKind; height?: number}) {
+export function Scene({kind, height = 360, mobileHeight = kind === 'lyrics' ? 300 : 340}: {kind: SceneKind; height?: number; mobileHeight?: number}) {
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
   // Once the visitor reaches in, the scene stops playing by itself where it would get in their way.
@@ -119,7 +119,7 @@ export function Scene({kind, height = 360}: {kind: SceneKind; height?: number}) 
     <div ref={ref} onPointerDown={() => { manual.current = true; }}>
       <IsleProvider init={INIT[kind]}>
         <Player kind={kind} active={active} manual={manual} />
-        <Desktop height={height} window={false} wallpaper={asset(WALLPAPERS[kind])}>
+        <Desktop height={height} mobileHeight={mobileHeight} window={false} wallpaper={asset(WALLPAPERS[kind])}>
           <Island areaHeight={Math.min(height, 340)} />
         </Desktop>
       </IsleProvider>

@@ -1,12 +1,12 @@
 'use client';
 
-// How to install: the one command, large enough to read and copy, and the other ways to get it.
+// Chapter seven: getting it. One command, a log out, and a look up.
 
 import {useState} from 'react';
 import {INSTALL} from '../InstallCommand';
 import {Icon} from '../island/widgets';
 import {Reveal} from '../Reveal';
-import {Headline} from './Features';
+import {Chapter, Glow, Headline, Lede} from '../Type';
 
 const REPO = 'https://github.com/zickrian/isle';
 
@@ -25,33 +25,55 @@ function Command() {
   }).catch(() => {});
   return (
     <button type="button" onClick={copy} aria-label="Copy the install command"
-      className="group mx-auto flex w-full max-w-[860px] items-center gap-4 rounded-full bg-white/[.06] py-2.5 pl-6 pr-2.5 text-left transition-colors hairline hover:bg-white/[.09]">
-      <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[13px] text-white/85 [scrollbar-width:none] sm:text-[15px]">
+      className="group flex w-full flex-col items-stretch gap-3 rounded-[14px] bg-black p-3 text-left ring-1 ring-white/10 transition-colors hover:ring-white/20 sm:flex-row sm:items-center sm:py-2 sm:pl-4 sm:pr-2">
+      <code className="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-[12.5px] leading-relaxed text-white/85 sm:overflow-x-auto sm:whitespace-nowrap sm:break-normal sm:text-[13.5px] sm:[scrollbar-width:none]">
         <span className="text-white/35">$ </span>{INSTALL}
       </code>
-      <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-colors ${copied ? 'bg-[#30d158] text-black' : 'bg-white text-black'}`}>
-        <Icon name={copied ? 'isle-check-symbolic' : 'isle-clipboard'} size={13} />
+      <span className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-3 py-2 sm:py-1.5 text-[12.5px] font-semibold transition-colors ${copied ? 'bg-[#30d158] text-black' : 'bg-white text-black'}`}>
+        <Icon name={copied ? 'isle-check-symbolic' : 'isle-clipboard'} size={12} />
         {copied ? 'Copied' : 'Copy'}
       </span>
     </button>
   );
 }
 
+const STEPS = [
+  {title: 'Run one command', body: 'No root, no compiler, nothing to clone.', extra: <Command />},
+  {title: 'Log out and back in', body: 'GNOME loads new extensions at login.'},
+  {title: 'Look up', body: 'Hover the clock. Super+I to ask, Super+V for your clipboard.'},
+];
+
 export function Install() {
   return (
-    <section id="install" className="scroll-mt-20 pt-32 sm:pt-44">
-      <div className="mx-auto max-w-[1100px] px-4 sm:px-6">
-        <Reveal className="mx-auto max-w-3xl text-center">
-          <Headline plain="One command" italic="away." className="text-[48px] sm:text-[80px]" />
-          <p className="mx-auto mt-6 max-w-xl text-[17px] leading-relaxed text-white/60">
-            Run it as yourself, then log out and back in. No root, no compiler, nothing to clone. For GNOME Shell 46 to 51 on a 64-bit Intel or AMD PC.
-          </p>
+    <section className="pt-24 sm:pt-44">
+      <Chapter id="install" label="Get Isle" />
+      <div className="mx-auto max-w-[1100px] px-4 pt-14 sm:px-6 sm:pt-24">
+        <Reveal className="mx-auto max-w-[860px] text-center">
+          <Headline lead="Up and running" dim="in a minute." className="text-[40px] sm:text-[60px]" />
+          <Lede className="mx-auto mt-5 max-w-[520px]">
+            GNOME 46 to 51 on Ubuntu, Fedora, Debian, Arch and more.
+          </Lede>
         </Reveal>
 
-        <Reveal delay={100} className="mt-12"><Command /></Reveal>
+        <ol className="relative isolate mt-14 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Glow className="inset-x-[15%] -inset-y-10" />
+          {STEPS.map((s, i) => (
+            <Reveal as="li" soft key={s.title} delay={i * 80}
+              className={`flex min-w-0 flex-col rounded-[24px] bg-[#0b0b10]/80 p-6 hairline backdrop-blur sm:p-7 ${s.extra ? 'md:col-span-2' : ''}`}>
+              <div className={s.extra ? 'grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.6fr)] lg:items-center lg:gap-10' : ''}>
+                <div>
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[.08] text-[13px] font-semibold text-white/80">{i + 1}</span>
+                  <h3 className="mt-4 text-[20px] font-semibold tracking-[-0.03em] text-white">{s.title}</h3>
+                  <p className="mt-2 text-[14.5px] leading-relaxed text-white/55">{s.body}</p>
+                </div>
+                {s.extra}
+              </div>
+            </Reveal>
+          ))}
+        </ol>
 
-        <Reveal delay={160} className="mx-auto mt-8 flex max-w-[860px] flex-col items-center gap-3 sm:flex-row sm:justify-center">
-          <span className="text-[13px] text-white/40">Also available as</span>
+        <Reveal delay={120} className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+          <span className="text-[13px] text-white/40">Also as</span>
           <div className="flex flex-wrap justify-center gap-2">
             {OTHER.map(o => (
               <a key={o.label} href={o.href}

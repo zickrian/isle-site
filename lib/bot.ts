@@ -184,6 +184,7 @@ const SMILE_S = 1.6;
 const SURPRISE_S = 0.9;
 const SLEEPY_S = 8;
 const SACCADE = {stiffness: 420, damping: 25};
+const GAZE_STEP = 1 / 120;
 const READ_S = 2.4;
 const RAD = Math.PI / 180;
 const clamp = (value: number, limit = 1) => Math.max(-limit, Math.min(limit, value));
@@ -295,11 +296,16 @@ export class Bot {
       this._jitter.y = (Math.random() * 2 - 1) * 0.04;
       this._jitter.next = time + 0.35 + Math.random() * 0.6;
     }
+    // The gaze spring is stiff: in one step longer than ~0.08 s it overshoots further each time and
+    // flies off to infinity, which a slow or throttled page reaches. Small steps keep it stable.
     const gaze = this._gaze;
-    gaze.vx += ((target.x + this._jitter.x - gaze.x) * SACCADE.stiffness - gaze.vx * SACCADE.damping) * dt;
-    gaze.vy += ((target.y + this._jitter.y - gaze.y) * SACCADE.stiffness - gaze.vy * SACCADE.damping) * dt;
-    gaze.x += gaze.vx * dt;
-    gaze.y += gaze.vy * dt;
+    for (let left = dt; left > 0; left -= GAZE_STEP) {
+      const h = Math.min(left, GAZE_STEP);
+      gaze.vx += ((target.x + this._jitter.x - gaze.x) * SACCADE.stiffness - gaze.vx * SACCADE.damping) * h;
+      gaze.vy += ((target.y + this._jitter.y - gaze.y) * SACCADE.stiffness - gaze.vy * SACCADE.damping) * h;
+      gaze.x += gaze.vx * h;
+      gaze.y += gaze.vy * h;
+    }
 
     const goal = EXPRESSIONS[this._expressionName ?? this._expressionAt(time)];
     const morph = 1 - Math.exp(-dt * MORPH_RATE);

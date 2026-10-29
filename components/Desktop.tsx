@@ -7,8 +7,10 @@ import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {Icon} from './island/widgets';
 import {asset} from '@/lib/asset';
 
-export function Desktop({children, width = 1120, height = 560, wallpaper = asset('/wallpapers/isle-dusk.webp'), window: showWindow = true, mobileWidth = 760}: {
-  children: ReactNode; width?: number; height?: number; wallpaper?: string; window?: boolean; mobileWidth?: number;
+/** `mobileHeight`: how tall it is on a phone, where the desktop is drawn smaller and the window left out.
+ * `children` can be a function, to lay things out differently on a phone. */
+export function Desktop({children, width = 1120, height = 560, mobileHeight, wallpaper = asset('/wallpapers/isle-dusk.webp'), window: showWindow = true, mobileWidth = 760}: {
+  children: ReactNode | ((mobile: boolean) => ReactNode); width?: number; height?: number; mobileHeight?: number; wallpaper?: string; window?: boolean; mobileWidth?: number;
 }) {
   const outer = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -28,15 +30,17 @@ export function Desktop({children, width = 1120, height = 560, wallpaper = asset
     return () => ro.disconnect();
   }, [width, mobileWidth]);
 
+  const mobile = design !== width;
+  const h = mobile && mobileHeight ? mobileHeight : height;
   return (
     <div ref={outer} className="w-full">
-      <div style={{height: height * scale}} className="relative">
+      <div style={{height: h * scale}} className="relative">
         <div className="absolute left-1/2 top-0 overflow-hidden rounded-[18px] hairline"
-          style={{width: design, height, transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center',
+          style={{width: design, height: h, transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center',
             background: `#0b0820 url(${wallpaper}) center / cover no-repeat`}}>
-          {showWindow && <EditorWindow />}
+          {showWindow && !mobile && <EditorWindow />}
           <TopBar />
-          <div className="absolute inset-x-0 top-0">{children}</div>
+          <div className="absolute inset-x-0 top-0">{typeof children === 'function' ? children(mobile) : children}</div>
         </div>
       </div>
     </div>

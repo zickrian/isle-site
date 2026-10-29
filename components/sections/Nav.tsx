@@ -24,10 +24,10 @@ const HOVER_DELAY = 120;
 const CLOSE_DELAY = 300;
 
 const LINKS = [
-  {label: 'Demo', href: '#demo'},
+  {label: 'Why', href: '#why'},
   {label: 'Features', href: '#features'},
+  {label: 'Pages', href: '#pages'},
   {label: 'Install', href: '#install'},
-  {label: 'FAQ', href: '#faq'},
 ];
 
 const SHORTCUTS: {icon: string; tint: Tint; label: string; act: (s: IsleStore) => void}[] = [

@@ -10,7 +10,7 @@ const COLUMNS: {title: string; links: {label: string; href: string}[]}[] = [
   {title: 'Product', links: [
     {label: 'Live demo', href: '#demo'},
     {label: 'Features', href: '#features'},
-    {label: 'FAQ', href: '#faq'},
+    {label: 'Pages', href: '#pages'},
     {label: 'Install', href: '#install'},
   ]},
   {title: 'Resources', links: [
@@ -29,7 +29,7 @@ const COLUMNS: {title: string; links: {label: string; href: string}[]}[] = [
 
 export function Footer() {
   return (
-    <footer className="mt-32 sm:mt-40">
+    <footer>
       <div className="relative border-t border-white/[.08] bg-[#09090b]">
         <Notch />
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
@@ -41,7 +41,7 @@ export function Footer() {
                 Isle.
               </a>
               <p className="mt-4 text-[14px] leading-relaxed text-ink-4">
-                A notch-style island for the GNOME desktop, with the AI you already use.
+                The notch Linux never had. Free and open source.
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
                 <a href={REPO} className="inline-flex items-center gap-2 rounded-full bg-white/[.06] px-4 py-2 text-[13px] font-semibold text-ink-2 transition-colors hairline hover:bg-white/[.1] hover:text-white">

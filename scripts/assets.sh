@@ -22,8 +22,11 @@ done
 
 
 # Isle's own screenshots, for the feature cards.
-for p in music lyrics call focus reminders clipboard files calendar notifications usage alerts; do
-  [ -f "$OUT/previews/$p.webp" ] || cwebp -quiet -lossless "$ISLE/docs/images/$p.png" -o "$OUT/previews/$p.webp"
+# Converted again whenever Isle's picture is newer than ours.
+for p in music lyrics call focus reminders clipboard files calendar notifications usage alerts apps; do
+  [ "$OUT/previews/$p.webp" -nt "$ISLE/docs/images/$p.png" ] || cwebp -quiet -lossless "$ISLE/docs/images/$p.png" -o "$OUT/previews/$p.webp"
 done
+# Glass shows a wallpaper through the island: a photo, lighter as a lossy picture.
+[ "$OUT/previews/glass.webp" -nt "$ISLE/docs/images/glass.png" ] || cwebp -quiet -q 90 "$ISLE/docs/images/glass.png" -o "$OUT/previews/glass.webp"
 
 du -sh "$OUT"/*

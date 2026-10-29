@@ -6,7 +6,7 @@ import {useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, t
 import {asset} from '@/lib/asset';
 
 export function Icon({name, size = 16, style, className}: {name: string; size?: number; style?: CSSProperties; className?: string}) {
-  if (name === 'isle-claude' || name === 'isle-openai')
+  if (name === 'isle-claude' || name === 'isle-openai' || name === 'isle-gemini')
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={asset(`/icons/${name}.svg`)} width={size} height={size} alt="" style={{display: 'block', ...style}} className={className} />;
   const url = `url(${asset(`/icons/${name}.svg`)})`;
