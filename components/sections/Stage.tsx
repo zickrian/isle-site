@@ -41,7 +41,7 @@ const SLIDES: Slide[] = [
       api.getState().set({presentation: 'expanded', tab: 'music', musicMode: 'lyrics', playing: true});
     }},
   {key: 'alerts', label: 'Alerts', icon: 'isle-bell', wallpaper: '/wallpapers/isle-dusk.webp', ms: 13000,
-    title: 'Alerts that know their place.', body: 'Meetings with Join, messages with Reply, AirPods, charging. Then they fold away.',
+    title: 'Alerts that know their place.', body: 'Meetings with Join, messages with Reply, earbuds, charging. Then they fold away.',
     run: async (api, alive) => {
       for (let i = 0; alive(); i++) {
         const [kind, data] = ALERTS[i % ALERTS.length];
@@ -127,7 +127,7 @@ function Director({slide, active}: {slide: Slide; active: boolean}) {
 function RoundButton({label, icon, onClick}: {label: string; icon: string; onClick: () => void}) {
   return (
     <button type="button" aria-label={label} title={label} onClick={onClick}
-      className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[.06] text-white/80 ring-1 ring-inset ring-white/[.08] transition-colors hover:bg-white/[.12] hover:text-white">
+      className="seg flex h-9 w-9 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/[.12] hover:text-white">
       <Icon name={icon} size={13} />
     </button>
   );
@@ -160,16 +160,18 @@ export function Stage() {
     <section className="pt-24 sm:pt-44">
       <Chapter id="features" label="Features" />
       <div className="mx-auto max-w-[1200px] px-4 pt-14 sm:px-6 sm:pt-24">
-        <Reveal className="grid gap-5 lg:grid-cols-2 lg:items-end lg:gap-16">
+        <div className="grid gap-5 lg:grid-cols-2 lg:items-end lg:gap-16">
           <Headline lead="Everything Isle does," dim="playing live." className="text-center text-[40px] sm:text-[60px] lg:text-left" />
-          <p className="mx-auto max-w-[460px] text-center text-[16.5px] leading-relaxed text-white/55 lg:mx-0 lg:pb-2 lg:text-left">
-            This is the real island, not a video. Watch each part play, or click into the desktop and try it yourself.
-          </p>
-        </Reveal>
+          <Reveal from="right" delay={200}>
+            <p className="mx-auto max-w-[460px] text-center text-[16.5px] leading-relaxed text-white/55 lg:mx-0 lg:pb-2 lg:text-left">
+              This is the real island, not a video. Watch each part play, or click into the desktop and try it yourself.
+            </p>
+          </Reveal>
+        </div>
 
-        <Reveal soft className="relative isolate mt-12">
+        <Reveal from="scale" className="relative isolate mt-12">
           <Glow className="inset-x-[8%] -inset-y-12" />
-          <div ref={ref} className="rounded-[28px] bg-white/[.03] p-2 ring-1 ring-inset ring-white/[.08] backdrop-blur sm:p-3">
+          <div ref={ref} className="pane rounded-[28px] p-2 sm:p-3">
             <div onPointerDown={() => setPaused(true)}>
               <IsleProvider init={{locked: true}}>
                 <Director slide={slide} active={inView} />
@@ -197,11 +199,11 @@ export function Stage() {
             <div role="tablist" aria-label="Features" className="grid grid-cols-3 gap-1.5 px-2 pb-2 sm:px-3 sm:pb-3 md:grid-cols-6">
               {SLIDES.map((s, i) => (
                 <button key={s.key} type="button" role="tab" aria-selected={i === at} onClick={() => setAt(i)}
-                  className={`relative flex items-center justify-center gap-2 overflow-hidden rounded-full px-3 py-2 text-[13px] font-semibold transition-colors ${i === at ? 'bg-white text-black' : 'bg-white/[.05] text-white/60 hover:bg-white/[.09] hover:text-white'}`}>
+                  className={`relative flex items-center justify-center gap-2 overflow-hidden rounded-full px-3 py-2 text-[13px] font-semibold transition-colors ${i === at ? 'seg-on' : 'bg-white/[.05] text-white/60 hover:bg-white/[.09] hover:text-white'}`}>
                   <span className="hidden sm:inline-flex"><Icon name={s.icon} size={13} /></span>
                   <span className="truncate">{s.label}</span>
                   {i === at && (
-                    <span key={`${at}-${running}`} aria-hidden className="stage-progress absolute inset-x-0 bottom-0 h-[2px] origin-left bg-black/25"
+                    <span key={`${at}-${running}`} aria-hidden className="stage-progress absolute inset-x-0 bottom-0 h-[2px] origin-left bg-white/45"
                       style={{animationDuration: `${s.ms}ms`, animationPlayState: running ? 'running' : 'paused'}} />
                   )}
                 </button>

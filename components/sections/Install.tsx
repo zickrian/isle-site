@@ -1,14 +1,13 @@
 'use client';
 
-// Chapter seven: getting it. One command, a log out, and a look up.
+// Getting it: one command, a log out, and a look up.
 
-import {useState} from 'react';
+import {useState, type ReactNode} from 'react';
+import {REPO, RELEASE} from '@/lib/site';
 import {INSTALL} from '../InstallCommand';
 import {Icon} from '../island/widgets';
-import {Reveal} from '../Reveal';
+import {Reveal, Stagger, type From} from '../Reveal';
 import {Chapter, Glow, Headline, Lede} from '../Type';
-
-const REPO = 'https://github.com/zickrian/isle';
 
 const OTHER = [
   {label: '.deb · Ubuntu, Debian', href: `${REPO}/releases`},
@@ -37,10 +36,10 @@ function Command() {
   );
 }
 
-const STEPS = [
-  {title: 'Run one command', body: 'No root, no compiler, nothing to clone.', extra: <Command />},
-  {title: 'Log out and back in', body: 'GNOME loads new extensions at login.'},
-  {title: 'Look up', body: 'Hover the clock. Super+I to ask, Super+V for your clipboard.'},
+const STEPS: {title: string; body: string; extra?: ReactNode; from: From}[] = [
+  {title: 'Run one command', body: 'No root, no compiler, nothing to clone.', extra: <Command />, from: 'up'},
+  {title: 'Log out and back in', body: 'GNOME loads new extensions at login.', from: 'left'},
+  {title: 'Look up', body: 'Hover the clock. Super+I to ask, Super+V for your calendar.', from: 'right'},
 ];
 
 export function Install() {
@@ -48,18 +47,27 @@ export function Install() {
     <section className="pt-24 sm:pt-44">
       <Chapter id="install" label="Get Isle" />
       <div className="mx-auto max-w-[1100px] px-4 pt-14 sm:px-6 sm:pt-24">
-        <Reveal className="mx-auto max-w-[860px] text-center">
+        <div className="mx-auto max-w-[860px] text-center">
           <Headline lead="Up and running" dim="in a minute." className="text-[40px] sm:text-[60px]" />
-          <Lede className="mx-auto mt-5 max-w-[520px]">
-            GNOME 46 to 51 on Ubuntu, Fedora, Debian, Arch and more.
-          </Lede>
-        </Reveal>
+          <Reveal from="blur" delay={300}>
+            <Lede className="mx-auto mt-5 max-w-[520px]">
+              GNOME 46 to 51 on Ubuntu, Fedora, Debian, Arch and more.
+            </Lede>
+            {/* The release you'd get, and what's in it. */}
+            <a href={RELEASE.href}
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-white/[.05] py-1 pl-1 pr-3 text-[13px] text-white/60 hairline transition-colors hover:bg-white/[.1] hover:text-white">
+              <span className="rounded-full bg-[#30d158]/15 px-2 py-0.5 font-mono text-[12px] font-semibold text-[#30d158]">v{RELEASE.version}</span>
+              Latest release · {RELEASE.date}
+              <Icon name="isle-chevron-right-symbolic" size={9} />
+            </a>
+          </Reveal>
+        </div>
 
         <ol className="relative isolate mt-14 grid grid-cols-1 gap-4 md:grid-cols-2">
           <Glow className="inset-x-[15%] -inset-y-10" />
           {STEPS.map((s, i) => (
-            <Reveal as="li" soft key={s.title} delay={i * 80}
-              className={`flex min-w-0 flex-col rounded-[24px] bg-[#0b0b10]/80 p-6 hairline backdrop-blur sm:p-7 ${s.extra ? 'md:col-span-2' : ''}`}>
+            <Reveal as="li" from={s.from} key={s.title} delay={i * 100}
+              className={`pane flex min-w-0 flex-col rounded-[24px] p-6 sm:p-7 ${s.extra ? 'md:col-span-2' : ''}`}>
               <div className={s.extra ? 'grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.6fr)] lg:items-center lg:gap-10' : ''}>
                 <div>
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[.08] text-[13px] font-semibold text-white/80">{i + 1}</span>
@@ -72,15 +80,15 @@ export function Install() {
           ))}
         </ol>
 
-        <Reveal delay={120} className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-          <span className="text-[13px] text-white/40">Also as</span>
-          <div className="flex flex-wrap justify-center gap-2">
+        <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+          <Reveal from="fade" delay={200} as="span" className="text-[13px] text-white/40">Also as</Reveal>
+          <Stagger from="scale" delay={250} step={70} className="flex flex-wrap justify-center gap-2">
             {OTHER.map(o => (
               <a key={o.label} href={o.href}
                 className="rounded-full bg-white/[.05] px-3.5 py-1.5 text-[13px] font-medium text-white/75 transition-colors hairline hover:bg-white/[.1] hover:text-white">{o.label}</a>
             ))}
-          </div>
-        </Reveal>
+          </Stagger>
+        </div>
       </div>
     </section>
   );

@@ -49,7 +49,7 @@ function Player() {
     <div style={{display: 'flex', gap: 20, alignItems: 'center', height: 130}}>
       <div style={{position: 'relative', flex: 'none'}}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={t.cover} width={104} height={104} alt="" style={{borderRadius: 16, display: 'block'}} />
+        <img src={t.cover} width={104} height={104} alt={`Cover of ${t.title}`} style={{borderRadius: 16, display: 'block'}} />
         <span style={{position: 'absolute', right: -5, bottom: -5, padding: 2, borderRadius: 999, background: '#000', display: 'flex'}}>
           <SpotifyBadge />
         </span>
@@ -109,7 +109,7 @@ function Lyrics() {
       <div style={{width: 232, flex: 'none', display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'center'}}>
         <div style={{display: 'flex', gap: 12, alignItems: 'center'}}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={t.cover} width={64} height={64} alt="" style={{borderRadius: 12, flex: 'none'}} />
+          <img src={t.cover} width={64} height={64} alt={`Cover of ${t.title}`} style={{borderRadius: 12, flex: 'none'}} />
           <div style={{minWidth: 0}}>
             <div className="isle-ellipsis" style={{fontSize: 15, fontWeight: 700, letterSpacing: -0.2}}>{t.title}</div>
             <div className="isle-ellipsis" style={{fontSize: 12, color: 'rgba(255,255,255,.6)'}}>{t.artist}</div>

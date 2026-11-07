@@ -1,24 +1,27 @@
 'use client';
 
 import {useState, type ReactNode} from 'react';
+import {REPO, SUPPORT} from '@/lib/site';
 import {INSTALL} from '../InstallCommand';
 import {Icon} from '../island/widgets';
-import {Reveal} from '../Reveal';
+import {Reveal, Stagger} from '../Reveal';
 import {Chapter, Headline} from '../Type';
-import {SUPPORT} from './Footer';
+
+const LINK = 'text-ink-2 underline decoration-white/20 underline-offset-4 hover:decoration-white/60';
 
 const Code = ({children}: {children: ReactNode}) => (
   <code className="rounded-md bg-white/[.07] px-1.5 py-0.5 font-mono text-[13px] text-ink-2">{children}</code>
 );
 
 const QUESTIONS: {q: string; a: ReactNode}[] = [
-  {q: 'What is Isle?', a: <>A GNOME Shell extension that turns the centre of the top bar into a black notch. At rest it shows the time and what is going on: a song, a timer, a call or a recording. Rest the pointer on it and it opens into pages for music, notifications, focus, reminders, the shelf, the calendar and AI usage.</>},
+  {q: 'What is Isle?', a: <>A GNOME Shell extension that turns the centre of the top bar into a black notch. At rest it shows the time and what is going on: a song, a timer, a call or a recording. Rest the pointer on it and it opens into pages for music, notifications, focus, reminders, the shelf, the calendar, your Bluetooth devices and AI usage.</>},
+  {q: 'How do I get the glass look, or the pill?', a: <>Both are new in 1.7. In Settings → Island → Appearance, slide Glass to the clear end for clear glass, and set Shape to Pill for a pill that floats below the top. The black notch stays the default.</>},
   {q: 'Which computers does it work on?', a: <>GNOME Shell 46 to 51 on a 64-bit Intel or AMD PC: Ubuntu 24.04 to 26.10, Fedora 40 to 45, Debian 13 and Arch, among others. Check yours with <Code>gnome-shell --version</Code>.</>},
   {q: 'How do I install it?', a: <>Run <Code>{INSTALL}</Code> in a terminal as yourself (not with sudo), then log out and back in. No root, no compiler and no cloning. Each release also has a .deb, an .rpm and an Arch PKGBUILD.</>},
-  {q: 'Is it free?', a: <>Yes. Isle is free and open source under the GPL-3.0-or-later licence. The code is on GitHub. If you would like to give something back, you can <a className="text-ink-2 underline decoration-white/20 underline-offset-4 hover:decoration-white/60" href={SUPPORT}>buy me a coffee</a>.</>},
-  {q: 'Which AI does the assistant use?', a: <>The one you already use: Claude Code, Codex (GPT), Grok or Antigravity (Gemini), signed in with your own account. Isle finds whichever is installed, and one you install later too. Speech is recognised on your computer, in English or Indonesian.</>},
+  {q: 'Is it free?', a: <>Yes. Isle is free and open source under the GPL-3.0-or-later licence. The code is on GitHub. If you would like to give something back, you can <a className={LINK} href={SUPPORT}>buy me a coffee</a>.</>},
+  {q: 'Which AI does the assistant use?', a: <>The one you already use: Claude Code, Codex (GPT), Grok, opencode or Antigravity (Gemini), signed in with your own account. Isle finds whichever is installed, and one you install later too. Speech is recognised on your computer, in English or Indonesian.</>},
   {q: 'Will the assistant change things without asking?', a: <>No. The AI only answers. Anything that changes your computer is a command you see in full, with what to know about it (your password, a script from the web, removing files), and it runs only when you press Run. Hidden folders like <Code>.ssh</Code> are never read.</>},
-  {q: 'Does it send my data anywhere?', a: <>There is no server and no telemetry. Your clipboard, reminders, events and chats stay in <Code>~/.local/share/isle</Code>. It goes online only for lyrics and cover art, your Claude plan&rsquo;s usage, a daily check for a new version, the speech model (once), and the AI you picked.</>},
+  {q: 'Does it send my data anywhere?', a: <>There is no server and no telemetry. Your clipboard, reminders, events and chats stay in <Code>~/.local/share/isle</Code>. It goes online only for lyrics and cover art, your Claude plan&rsquo;s usage, a daily check for a new version, the speech model (once), and the AI you picked. <a className={LINK} href={`${REPO}/blob/main/SECURITY.md#what-leaves-your-computer`}>The full list</a>.</>},
   {q: 'Will it slow my computer down?', a: <>Its service uses about 10 MB of memory and no CPU while idle, with no polling. Closed and idle, the island draws no frames at all.</>},
   {q: 'How do I update or remove it?', a: <>Run the install command again to update; your settings stay. To remove it, run <Code>~/.local/bin/isle-uninstall</Code> rather than the Extensions app&rsquo;s Remove button, so its service and hooks go too.</>},
 ];
@@ -29,13 +32,15 @@ export function Faq() {
     <section className="pt-24 sm:pt-44">
       <Chapter id="faq" label="FAQ" />
       <div className="mx-auto grid max-w-[1200px] gap-10 px-4 pt-14 sm:px-6 sm:pt-24 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
-        <Reveal>
+        <div className="lg:sticky lg:top-28 lg:self-start">
           <Headline lead="Questions," dim="answered." className="text-[40px] sm:text-[56px]" />
-          <p className="mt-5 max-w-sm text-[16px] leading-relaxed text-ink-3">
-            Something else? Open an issue on <a className="text-ink-2 underline decoration-white/20 underline-offset-4 hover:decoration-white/60" href="https://github.com/zickrian/isle/issues">GitHub</a>.
-          </p>
-        </Reveal>
-        <Reveal delay={100} className="divide-y divide-white/[.08] border-y border-white/[.08]">
+          <Reveal from="left" delay={250}>
+            <p className="mt-5 max-w-sm text-[16px] leading-relaxed text-ink-3">
+              Something else? Open an issue on <a className={LINK} href={`${REPO}/issues`}>GitHub</a>.
+            </p>
+          </Reveal>
+        </div>
+        <Stagger from="right" step={60} className="pane divide-y divide-white/[.07] rounded-[24px] px-5 sm:px-6">
           {QUESTIONS.map((item, i) => {
             const on = open === i;
             return (
@@ -55,7 +60,7 @@ export function Faq() {
               </div>
             );
           })}
-        </Reveal>
+        </Stagger>
       </div>
     </section>
   );

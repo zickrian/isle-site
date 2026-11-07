@@ -34,7 +34,7 @@ export const TRACKS: Track[] = [
 
 export const OUTPUTS = [
   {name: 'Speakers', detail: 'Built-in Audio', icon: 'isle-speaker-2-symbolic'},
-  {name: 'AirPods Pro', detail: 'Bluetooth', icon: 'isle-headphones-symbolic'},
+  {name: 'Earbuds', detail: 'Bluetooth', icon: 'isle-headphones-symbolic'},
 ];
 
 export type Reminder = {id: number; text: string; done: boolean};

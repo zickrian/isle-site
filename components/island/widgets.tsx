@@ -5,14 +5,15 @@
 import {useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode} from 'react';
 import {asset} from '@/lib/asset';
 
-export function Icon({name, size = 16, style, className}: {name: string; size?: number; style?: CSSProperties; className?: string}) {
+/** `label`: what the icon stands for, when nothing beside it says so; without one it is decoration. */
+export function Icon({name, size = 16, style, className, label}: {name: string; size?: number; style?: CSSProperties; className?: string; label?: string}) {
   if (name === 'isle-claude' || name === 'isle-openai' || name === 'isle-gemini')
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={asset(`/icons/${name}.svg`)} width={size} height={size} alt="" style={{display: 'block', ...style}} className={className} />;
+    return <img src={asset(`/icons/${name}.svg`)} width={size} height={size} alt={label ?? ''} style={{display: 'block', ...style}} className={className} />;
   const url = `url(${asset(`/icons/${name}.svg`)})`;
   return (
     <span
-      aria-hidden
+      {...(label ? {role: 'img', 'aria-label': label} : {'aria-hidden': true})}
       className={className}
       style={{
         display: 'inline-block', flex: 'none', width: size, height: size, backgroundColor: 'currentColor',

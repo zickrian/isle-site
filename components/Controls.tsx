@@ -33,7 +33,7 @@ export function Controls() {
         <Chip icon={<Icon name="isle-sun-symbolic" size={14} />} onClick={alert('brightness', {level: 0.7})}>Brightness</Chip>
         <Chip icon={<Icon name="isle-capslock-symbolic" size={14} />} onClick={alert('caps')}>Caps Lock</Chip>
         <Chip icon={<Icon name="isle-bolt" size={14} />} onClick={alert('charging')}>Charging</Chip>
-        <Chip icon={<Icon name="isle-headphones-symbolic" size={14} />} onClick={alert('bluetooth')}>AirPods</Chip>
+        <Chip icon={<Icon name="isle-headphones-symbolic" size={14} />} onClick={alert('bluetooth')}>Earbuds</Chip>
         <Chip icon={<Icon name="isle-battery-low-symbolic" size={14} />} onClick={alert('battery-low')}>Low battery</Chip>
         <Chip icon={<Icon name="isle-wifi-off-symbolic" size={14} />} onClick={alert('offline')}>Offline</Chip>
       </Group>

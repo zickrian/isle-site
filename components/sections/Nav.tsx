@@ -7,25 +7,29 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {GENTLE, ISLAND, Spring} from '@/lib/spring';
 import {traceNotch} from '@/lib/notch';
 import {asset} from '@/lib/asset';
+import {REPO, SUPPORT} from '@/lib/site';
+import {formatStars, useStars} from '@/lib/stars';
 import {AppIcon, type Tint} from '../AppIcon';
 import {showOnDemo} from '../demo';
 import {useIsle, useIsleApi, type IsleStore} from '../island/store';
 import {Icon, MusicBars} from '../island/widgets';
-import {SUPPORT} from './Footer';
-import {GitHubMark} from './Hero';
+import {GitHubMark, StarMark} from '../Marks';
 
-const CANVAS_W = 900;
+const CANVAS_W = 960;
 const CANVAS_H = 240;
-const BAR_W = 620;
+const BAR_W = 720;
 const BAR_H = 44;
-const OPEN_W = 680;
+const OPEN_W = 760;
 const OPEN_H = 196;
+/** Below this the links leave the bar, and it spans the window. */
+const NARROW = 800;
 const HOVER_DELAY = 120;
 const CLOSE_DELAY = 300;
 
 const LINKS = [
-  {label: 'Why', href: '#why'},
+  {label: 'What’s new', href: '#new', fresh: true},
   {label: 'Features', href: '#features'},
+  {label: 'Assistant', href: '#assistant'},
   {label: 'Pages', href: '#pages'},
   {label: 'Install', href: '#install'},
 ];
@@ -47,7 +51,10 @@ export function Nav() {
   const [narrow, setNarrow] = useState(false);
   const [viewport, setViewport] = useState(0);
   const [scrolled, setScrolled] = useState(false);
-  const springs = useRef({w: new Spring(BAR_W, ISLAND), h: new Spring(BAR_H, ISLAND), r: new Spring(14, GENTLE), s: new Spring(12, GENTLE)});
+  const [ready, setReady] = useState(false);
+  const stars = useStars();
+  // It starts as a sliver at the top of the window and springs down into the bar, as Isle's island does.
+  const springs = useRef({w: new Spring(160, ISLAND), h: new Spring(0, ISLAND), r: new Spring(6, GENTLE), s: new Spring(4, GENTLE)});
   const frame = useRef(0);
   const timers = useRef<{open?: ReturnType<typeof setTimeout>; close?: ReturnType<typeof setTimeout>}>({});
 
@@ -106,17 +113,19 @@ export function Nav() {
   useEffect(() => {
     const fit = () => {
       setViewport(window.innerWidth);
-      setNarrow(window.innerWidth < 720);
+      setNarrow(window.innerWidth < NARROW);
     };
     const scroll = () => setScrolled(window.scrollY > 40);
     fit();
     scroll();
     draw();
+    const show = setTimeout(() => setReady(true), 260);
     window.addEventListener('resize', fit);
     window.addEventListener('scroll', scroll, {passive: true});
     return () => {
       window.removeEventListener('resize', fit);
       window.removeEventListener('scroll', scroll);
+      clearTimeout(show);
       cancelAnimationFrame(frame.current);
       frame.current = 0;
     };
@@ -141,7 +150,8 @@ export function Nav() {
         style={{width: CANVAS_W, height: CANVAS_H}} />
       <div className="pointer-events-auto relative" onPointerEnter={e => e.pointerType !== 'touch' && enter()} onPointerLeave={leave}
         style={{width: narrow ? 'calc(100vw - 32px)' : open ? OPEN_W : BAR_W, maxWidth: narrow ? 420 : undefined, height: open && !narrow ? OPEN_H : BAR_H}}>
-        <div className="mx-auto flex h-[44px] items-center justify-between pl-5 pr-2" style={{width: narrow ? '100%' : BAR_W}}>
+        <div className={`mx-auto flex h-[44px] items-center justify-between pl-5 pr-2 transition-[opacity,transform] duration-500 ${ready ? 'opacity-100' : '-translate-y-2 opacity-0'}`}
+          style={{width: narrow ? '100%' : BAR_W}}>
           <a href="#" className="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.045em] text-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={asset('/icon.svg')} width={20} height={20} alt="" className="rounded-[5px]" />
@@ -150,7 +160,12 @@ export function Nav() {
           </a>
           {!narrow && (
             <nav className="flex items-center gap-0.5 text-[13.5px] text-white/60">
-              {LINKS.map(l => <a key={l.href} href={l.href} className="rounded-full px-3 py-1 transition-colors hover:bg-white/[.08] hover:text-white">{l.label}</a>)}
+              {LINKS.map(l => (
+                <a key={l.href} href={l.href} className="relative whitespace-nowrap rounded-full px-2.5 py-1 transition-colors hover:bg-white/[.08] hover:text-white">
+                  {l.label}
+                  {l.fresh && <span aria-hidden className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[#0a84ff] shadow-[0_0_8px_#0a84ff]" />}
+                </a>
+              ))}
             </nav>
           )}
           <div className="flex items-center gap-1.5">
@@ -158,9 +173,18 @@ export function Nav() {
               className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-white/[.08] text-white/80 transition-colors hover:bg-white/[.16] hover:text-white">
               <Icon name="isle-coffee-symbolic" size={15} />
             </a>
-            <a href="https://github.com/zickrian/isle" aria-label="Isle on GitHub"
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-semibold text-black transition-opacity hover:opacity-85">
-              <GitHubMark size={13} /> GitHub
+            {/* Star: GitHub's own button, with the count once it is known. */}
+            <a href={REPO} title="Star Isle on GitHub"
+              aria-label={stars === null ? 'Star Isle on GitHub' : `Star Isle on GitHub, ${stars} stars`}
+              className="group inline-flex h-[30px] items-center gap-1.5 rounded-full bg-white pl-2.5 pr-1 text-[12.5px] font-semibold text-black transition-[background-color,box-shadow] hover:bg-white/90 hover:shadow-[0_0_0_4px_rgba(255,255,255,.14)]">
+              <GitHubMark size={13} />
+              <span className={stars === null ? 'pr-1.5' : ''}>Star</span>
+              {stars !== null && (
+                <span className="page-in inline-flex h-[22px] items-center gap-1 rounded-full bg-black/[.07] px-2 tabular-nums">
+                  <StarMark size={11} className="text-[#f5a623] transition-transform duration-500 group-hover:rotate-[72deg] group-hover:scale-125" />
+                  {formatStars(stars)}
+                </span>
+              )}
             </a>
           </div>
         </div>

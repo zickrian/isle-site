@@ -32,7 +32,7 @@ export function Compact() {
     left = <Icon name="isle-phone-symbolic" size={14} style={{color: '#30d158'}} />;
   else if (primary === 'music')
     // eslint-disable-next-line @next/next/no-img-element
-    left = <img src={TRACKS[s.track].cover} width={22} height={22} alt="" style={{borderRadius: 6, display: 'block'}} />;
+    left = <img src={TRACKS[s.track].cover} width={22} height={22} alt="Album cover" style={{borderRadius: 6, display: 'block'}} />;
   else if (s.unseen && !s.dnd)
     left = <span style={{width: 6, height: 6, borderRadius: 3, background: '#fff', display: 'block'}} />;
   else if (s.dnd)

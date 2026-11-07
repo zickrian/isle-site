@@ -238,7 +238,7 @@ export function Peek() {
     body = <Row badge={<RingBadge value={1} tone="good" icon="isle-bolt" motion="pulse" />} title="Fully charged" subtitle="You can unplug your charger" accessory={<Value percent={100} />} />;
     break;
   case 'bluetooth':
-    body = <Row badge={<RingBadge value={0.85} tone="neutral" icon="isle-headphones-symbolic" motion="bounce" />} title="AirPods Pro" subtitle="Connected" accessory={<Value percent={85} />} />;
+    body = <Row badge={<RingBadge value={0.85} tone="neutral" icon="isle-headphones-symbolic" motion="bounce" />} title="Earbuds" subtitle="Connected" accessory={<Value percent={85} />} />;
     break;
   case 'offline':
     body = <Row badge={<Badge icon="isle-wifi-off-symbolic" tone="bad" motion="shake" />} title="Offline" subtitle="The network connection was lost" />;

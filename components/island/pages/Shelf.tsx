@@ -145,7 +145,7 @@ function ClipBody({clip}: {clip: Clip}) {
     return (
       <>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={clip.src} alt="" style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: 10}} />
+        <img src={clip.src} alt="Copied image" style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: 10}} />
         <span className="isle-clip-size">{clip.size}</span>
       </>
     );

@@ -1,22 +1,22 @@
-import {GitHubMark} from './Hero';
 import {asset} from '@/lib/asset';
+import {RELEASE, REPO, SUPPORT} from '@/lib/site';
 import {Icon} from '../island/widgets';
-
-const REPO = 'https://github.com/zickrian/isle';
-/** Where people can buy Isle's maker a coffee. */
-export const SUPPORT = 'https://sociabuzz.com/zickrian/tribe';
+import {GitHubMark} from '../Marks';
 
 const COLUMNS: {title: string; links: {label: string; href: string}[]}[] = [
   {title: 'Product', links: [
     {label: 'Live demo', href: '#demo'},
+    {label: 'What’s new', href: '#new'},
     {label: 'Features', href: '#features'},
+    {label: 'Assistant', href: '#assistant'},
     {label: 'Pages', href: '#pages'},
     {label: 'Install', href: '#install'},
   ]},
   {title: 'Resources', links: [
     {label: 'Installation guide', href: `${REPO}/blob/main/docs/install.md`},
     {label: 'Releases', href: `${REPO}/releases`},
-    {label: 'Changelog', href: `${REPO}/blob/main/CHANGELOG.md`},
+    {label: 'Changelog', href: RELEASE.changelog},
+    {label: 'Privacy', href: `${REPO}/blob/main/SECURITY.md#what-leaves-your-computer`},
     {label: 'D-Bus API', href: `${REPO}/blob/main/docs/dbus-api.md`},
   ]},
   {title: 'Project', links: [
@@ -43,6 +43,9 @@ export function Footer() {
               <p className="mt-4 text-[14px] leading-relaxed text-ink-4">
                 The notch Linux never had. Free and open source.
               </p>
+              <a href={RELEASE.href} className="mt-3 inline-flex items-center gap-2 text-[13px] text-ink-4 transition-colors hover:text-white">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#30d158]" /> v{RELEASE.version} · {RELEASE.date}
+              </a>
               <div className="mt-6 flex flex-wrap gap-2">
                 <a href={REPO} className="inline-flex items-center gap-2 rounded-full bg-white/[.06] px-4 py-2 text-[13px] font-semibold text-ink-2 transition-colors hairline hover:bg-white/[.1] hover:text-white">
                   <GitHubMark size={14} /> zickrian/isle
@@ -69,7 +72,8 @@ export function Footer() {
           </div>
           <div className="flex flex-col gap-3 border-t border-white/[.06] py-7 text-[12.5px] text-ink-4 sm:flex-row sm:items-center sm:justify-between">
             <p>© 2026 zickrian · GPL-3.0-or-later</p>
-            <p>Inter (OFL) · Logos via Simple Icons (CC0) · Bot after bloub (MIT)</p>
+            {/* Who made the typeface, the logos, the bot and the covers in the screenshots. */}
+            <a href="https://github.com/zickrian/isle-site/blob/main/CREDITS.md" className="transition-colors hover:text-white">Credits</a>
           </div>
         </div>
       </div>

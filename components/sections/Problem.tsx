@@ -85,7 +85,7 @@ function Clutter({narrow}: {narrow: boolean}) {
           <div className="flex h-8 items-center px-3 text-[11px] font-semibold text-white/60">Spotify</div>
           <div className="flex gap-3 px-3 pb-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={asset('/covers/tide.webp')} alt="" className="h-14 w-14 shrink-0 rounded-[6px]" />
+            <img src={asset('/covers/tide.webp')} alt="Album cover" className="h-14 w-14 shrink-0 rounded-[6px]" />
             <div className="min-w-0 pt-0.5">
               <div className="truncate text-[13px] font-semibold">Low Tide</div>
               <div className="truncate text-[11px] text-white/50">Harbour Lights</div>
@@ -123,25 +123,28 @@ export function Problem() {
     <section className="pt-24 sm:pt-44">
       <Chapter id="why" label="Why Isle" />
       <div className="mx-auto max-w-[1200px] px-4 pt-14 sm:px-6 sm:pt-24">
-        <Reveal className="mx-auto max-w-[760px] text-center">
+        <div className="mx-auto max-w-[760px] text-center">
           <Headline lead="Everything that needs you," dim="in one place." className="text-[40px] sm:text-[60px]" />
-          <Lede className="mx-auto mt-5 max-w-[520px]">
-            No more pop-ups over your work. Isle brings it all to the notch, where you already look.
-          </Lede>
-        </Reveal>
+          <Reveal from="blur" delay={300}>
+            <Lede className="mx-auto mt-5 max-w-[520px]">
+              No more pop-ups over your work. Isle brings it all to the notch, where you already look.
+            </Lede>
+          </Reveal>
+        </div>
 
-        <Reveal delay={100} className="mt-10 flex justify-center">
-          <div role="radiogroup" aria-label="Show the desktop" className="inline-flex gap-1 rounded-full bg-white/[.06] p-1 hairline">
+        <Reveal from="scale" delay={200} className="mt-10 flex justify-center">
+          <div role="radiogroup" aria-label="Show the desktop" className="seg inline-flex gap-1 rounded-full p-1">
             {([['Without Isle', false], ['With Isle', true]] as const).map(([label, on]) => (
               <button key={label} type="button" role="radio" aria-checked={isle === on} onClick={() => setIsle(on)}
-                className={`rounded-full px-5 py-2 text-[14px] font-semibold transition-colors ${isle === on ? 'bg-white text-black' : 'text-white/60 hover:text-white'}`}>
+                className={`rounded-full px-5 py-2 text-[14px] font-semibold transition-colors ${isle === on ? 'seg-on' : 'text-white/60 hover:text-white'}`}>
                 {label}
               </button>
             ))}
           </div>
         </Reveal>
 
-        <div ref={ref} className={`relative isolate mt-10 ${shown ? 'clutter-in' : ''}`}>
+        <Reveal from="up" className="mt-10">
+        <div ref={ref} className={`relative isolate ${shown ? 'clutter-in' : ''}`}>
           <Glow className="inset-x-[10%] -inset-y-16" />
           {isle
             ? <div key="with" className="page-in"><Scene kind="alerts" height={560} mobileHeight={500} /></div>
@@ -151,6 +154,7 @@ export function Problem() {
                 </Desktop>
               </div>}
         </div>
+        </Reveal>
 
         {/* What the numbers are, or, with Isle, where it all went. */}
         <div className="mx-auto mt-8 max-w-[960px]">

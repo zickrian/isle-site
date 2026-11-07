@@ -15,11 +15,19 @@ pnpm build        # static export in out/
 ```
 
 `pnpm assets` copies and converts the icons, font, wallpapers, covers and clips from the Isle and
-isle-ad folders next to this one into `public/` (it only reads those folders).
+isle-ad folders next to this one into `public/` (it only reads those folders). It also cuts Isle 1.7's Glass
+screenshots (`~/Videos/Isle-glass-demo/screenshots`, or `SHOTS=…`) into `public/shots/` with
+`scripts/screenshots.sh`.
 
 ## Layout
 
 - `components/island/` — the island: `Island.tsx` (shape, springs, hover), `Compact`, `Peek` (alerts),
   `Expanded` (tabs) with `pages/`, `Voice` (assistant), `store.ts` (state, alerts, assistant scripts).
 - `lib/` — ports of Isle's spring, glow, bot and cover-colour code.
-- `components/sections/` — the page: nav, hero with the live demo, features, FAQ, footer.
+- `components/sections/` — the page, in order: `Nav`, `Hero` (live demo), `Glass` (what's new in 1.7, in
+  screenshots), `Problem`, `Stage` (every feature playing live), `Assistant` (screenshots as you scroll), `Pages`,
+  `Craft`, `Install`, `Faq`, `Closing`, `Footer`.
+- `components/Reveal.tsx`, `Type.tsx` — how things arrive in view (from below, a side, a blur; words one by one);
+  the motions are in `app/globals.css`, with `.pane` for the cards.
+- `lib/site.ts` — the repository, the release shown on the page, and the site's address.
+- `CREDITS.md` — the typeface, logos, bot and the covers in the screenshots.

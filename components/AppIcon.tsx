@@ -1,10 +1,11 @@
-// An icon in the manner of Apple's: a superellipse ("continuous corners") filled with a system colour,
-// a touch lighter at the top, and a white glyph from Isle's own icon set.
+// An app icon as a desktop draws one: a superellipse ("continuous corners") with some depth to it. A colour
+// lighter at the top, a soft gloss over the upper half, a shade along the bottom, a bright rim catching the
+// light from above, a shadow under it, and a white glyph from Isle's own icon set.
 
 import {useId} from 'react';
 import {Icon} from './island/widgets';
 
-/** A superellipse, n = 5, in a 100×100 box: the squircle Apple's icons use. */
+/** A superellipse, n = 5, in a 100×100 box: the squircle of a desktop app icon. */
 const SQUIRCLE = (() => {
   const n = 5;
   const points: string[] = [];
@@ -18,44 +19,59 @@ const SQUIRCLE = (() => {
   return `M${points.join('L')}Z`;
 })();
 
-/** Apple's system colours, top and bottom of the fill, and the glyph's colour. */
+/** System colours: top and bottom of the fill, and the glyph's colour. */
 export const TINTS = {
-  red: ['#ff6259', '#ff3b30', '#fff'],
-  pink: ['#ff6482', '#ff2d55', '#fff'],
-  orange: ['#ffb340', '#ff9500', '#fff'],
-  yellow: ['#ffd84d', '#ffcc00', '#fff'],
-  green: ['#5ee07e', '#34c759', '#fff'],
-  teal: ['#5ccfe6', '#30b0c7', '#fff'],
-  blue: ['#4aa3ff', '#007aff', '#fff'],
-  indigo: ['#7d7bff', '#5856d6', '#fff'],
-  purple: ['#d17dff', '#af52de', '#fff'],
-  graphite: ['#a1a1a8', '#7c7c82', '#fff'],
-  dark: ['#3a3a3e', '#1c1c1e', '#fff'],
-  light: ['#ffffff', '#e9e9ee', '#ff3b30'],
+  red: ['#ff7a70', '#e5281e', '#fff'],
+  pink: ['#ff7d96', '#e8194a', '#fff'],
+  orange: ['#ffbf5c', '#f08600', '#fff'],
+  yellow: ['#ffe066', '#f5b800', '#fff'],
+  green: ['#6fe58b', '#20b048', '#fff'],
+  teal: ['#6dd8ec', '#1e9db5', '#fff'],
+  blue: ['#5cadff', '#0066e0', '#fff'],
+  indigo: ['#8d8bff', '#4644c6', '#fff'],
+  purple: ['#d98dff', '#9b3fcc', '#fff'],
+  graphite: ['#b0b0b7', '#6c6c72', '#fff'],
+  dark: ['#48484c', '#161618', '#fff'],
+  light: ['#ffffff', '#dcdce3', '#ff3b30'],
 } as const;
 export type Tint = keyof typeof TINTS;
 
-export function AppIcon({icon, tint, size = 40}: {icon: string; tint: Tint; size?: number}) {
+export function AppIcon({icon, tint, size = 40, label}: {icon: string; tint: Tint; size?: number; label?: string}) {
   const id = useId().replace(/:/g, '');
   const [top, bottom, glyph] = TINTS[tint];
   return (
-    <span className="relative inline-block shrink-0" style={{width: size, height: size, filter: 'drop-shadow(0 1px 1.5px rgba(0,0,0,.45))'}}>
+    <span className="relative inline-block shrink-0"
+      style={{width: size, height: size, filter: `drop-shadow(0 ${size * 0.03}px ${size * 0.03}px rgba(0,0,0,.35)) drop-shadow(0 ${size * 0.08}px ${size * 0.12}px rgba(0,0,0,.3))`}}>
       <svg viewBox="0 0 100 100" width={size} height={size} className="absolute inset-0" aria-hidden>
         <defs>
           <linearGradient id={`f${id}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={top} />
             <stop offset="1" stopColor={bottom} />
           </linearGradient>
+          {/* The gloss: light on the upper half, gone by the middle. */}
+          <radialGradient id={`g${id}`} cx="50%" cy="0%" r="75%" fx="50%" fy="0%">
+            <stop offset="0" stopColor="#fff" stopOpacity=".38" />
+            <stop offset=".6" stopColor="#fff" stopOpacity=".06" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id={`s${id}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset=".6" stopColor="#000" stopOpacity="0" />
+            <stop offset="1" stopColor="#000" stopOpacity=".18" />
+          </linearGradient>
+          {/* The rim: bright along the top edge, fading round the sides, a touch of shade at the bottom. */}
           <linearGradient id={`h${id}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#fff" stopOpacity=".35" />
-            <stop offset=".5" stopColor="#fff" stopOpacity="0" />
+            <stop offset="0" stopColor="#fff" stopOpacity=".55" />
+            <stop offset=".35" stopColor="#fff" stopOpacity=".08" />
+            <stop offset="1" stopColor="#000" stopOpacity=".25" />
           </linearGradient>
         </defs>
         <path d={SQUIRCLE} fill={`url(#f${id})`} />
-        <path d={SQUIRCLE} fill="none" stroke={`url(#h${id})`} strokeWidth="2" />
+        <path d={SQUIRCLE} fill={`url(#g${id})`} />
+        <path d={SQUIRCLE} fill={`url(#s${id})`} />
+        <path d={SQUIRCLE} fill="none" stroke={`url(#h${id})`} strokeWidth="1.6" />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center" style={{color: glyph}}>
-        <Icon name={icon} size={Math.round(size * 0.5)} />
+      <span className="absolute inset-0 flex items-center justify-center" style={{color: glyph, filter: 'drop-shadow(0 1px 1px rgba(0,0,0,.22))'}}>
+        <Icon name={icon} size={Math.round(size * 0.5)} label={label} />
       </span>
     </span>
   );
