@@ -1,4 +1,4 @@
-// Small marks the page draws itself: GitHub's, and a star.
+// Small marks the page draws itself: GitHub's, a star, and the two systems Isle runs on.
 
 export function GitHubMark({size = 16}: {size?: number}) {
   return (
@@ -12,6 +12,25 @@ export function StarMark({size = 12, className}: {size?: number; className?: str
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" aria-hidden className={className}>
       <path d="M8 .9l2.18 4.42 4.88.71-3.53 3.44.83 4.86L8 12.03l-4.36 2.3.83-4.86L.94 6.03l4.88-.71z" />
+    </svg>
+  );
+}
+
+/** Windows, as its four panes. */
+export function WindowsMark({size = 14, className}: {size?: number; className?: string}) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" aria-hidden className={className}>
+      <path d="M1 1h6.5v6.5H1zM8.5 1H15v6.5H8.5zM1 8.5h6.5V15H1zM8.5 8.5H15V15H8.5z" />
+    </svg>
+  );
+}
+
+/** Linux, as its penguin: one colour, its belly and face left open. */
+export function LinuxMark({size = 14, className}: {size?: number; className?: string}) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden className={className}>
+      <path d="M12 1.6c-2.9 0-4.6 2.3-4.6 5.2 0 1.6-.6 2.8-1.6 4.4-1.3 2.1-2 4.2-1.6 6.2.4 1.9 1.9 2.9 3.8 2.9h8c1.9 0 3.4-1 3.8-2.9.4-2-.3-4.1-1.6-6.2-1-1.6-1.6-2.8-1.6-4.4 0-2.9-1.7-5.2-4.6-5.2zM12 10.6c-2 0-3.5 2.4-3.5 5 0 2 1.5 3.4 3.5 3.4s3.5-1.4 3.5-3.4c0-2.6-1.5-5-3.5-5zM10.3 5.1c-.7 0-1.2.7-1.2 1.6s.5 1.6 1.2 1.6 1.2-.7 1.2-1.6-.5-1.6-1.2-1.6zm3.4 0c-.7 0-1.2.7-1.2 1.6s.5 1.6 1.2 1.6 1.2-.7 1.2-1.6-.5-1.6-1.2-1.6zM10.5 6.4a.5.6 0 1 0 0 1.2.5.6 0 0 0 0-1.2zm3.2 0a.5.6 0 1 0 0 1.2.5.6 0 0 0 0-1.2zM12 8.6l-1.6 1 1.6 1.1 1.6-1.1z" />
+      <path d="M3.6 21.1c.9-1.5 3.9-1.6 5-.1.7 1-.4 2-2.5 2-1.9 0-3.1-.9-2.5-1.9zm16.8 0c-.9-1.5-3.9-1.6-5-.1-.7 1 .4 2 2.5 2 1.9 0 3.1-.9 2.5-1.9z" />
     </svg>
   );
 }

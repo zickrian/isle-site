@@ -41,10 +41,10 @@ export function Footer() {
                 Isle.
               </a>
               <p className="mt-4 text-[14px] leading-relaxed text-ink-4">
-                The notch Linux never had. Free and open source.
+                The notch your desktop never had, on Linux and Windows. Free and open source.
               </p>
               <a href={RELEASE.href} className="mt-3 inline-flex items-center gap-2 text-[13px] text-ink-4 transition-colors hover:text-white">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#30d158]" /> v{RELEASE.version} · {RELEASE.date}
+                <span className="h-1.5 w-1.5 rounded-full bg-white/80" /> v{RELEASE.version} · {RELEASE.date}
               </a>
               <div className="mt-6 flex flex-wrap gap-2">
                 <a href={REPO} className="inline-flex items-center gap-2 rounded-full bg-white/[.06] px-4 py-2 text-[13px] font-semibold text-ink-2 transition-colors hairline hover:bg-white/[.1] hover:text-white">

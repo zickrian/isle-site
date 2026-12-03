@@ -35,14 +35,13 @@ export function BotCanvas({size, shape = 'circle', color = 'cloud', form = 'list
   const props = useRef({form, level, follow});
   props.current = {form, level, follow};
 
-  bot.current ??= new Bot({shape, palette: paletteFor(color)});
+  bot.current ??= new Bot({shape, palette: paletteFor(color, shape)});
 
+  // Its colours first: with Natural they are the new shape's own, which come in as it takes the shape.
   useEffect(() => {
+    bot.current!.palette = paletteFor(color, shape);
     bot.current!.setShape(shape);
-  }, [shape]);
-  useEffect(() => {
-    bot.current!.palette = paletteFor(color);
-  }, [color]);
+  }, [shape, color]);
   useEffect(() => {
     bot.current!.setForm(form);
   }, [form]);

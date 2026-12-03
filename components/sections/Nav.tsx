@@ -7,13 +7,14 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {GENTLE, ISLAND, Spring} from '@/lib/spring';
 import {traceNotch} from '@/lib/notch';
 import {asset} from '@/lib/asset';
-import {REPO, SUPPORT} from '@/lib/site';
+import {RELEASE, REPO, SUPPORT} from '@/lib/site';
 import {formatStars, useStars} from '@/lib/stars';
 import {AppIcon, type Tint} from '../AppIcon';
 import {showOnDemo} from '../demo';
 import {useIsle, useIsleApi, type IsleStore} from '../island/store';
 import {Icon, MusicBars} from '../island/widgets';
-import {GitHubMark, StarMark} from '../Marks';
+import {GitHubMark} from '../Marks';
+import {MetalPill} from '../MetalPill';
 
 const CANVAS_W = 960;
 const CANVAS_H = 240;
@@ -27,11 +28,12 @@ const HOVER_DELAY = 120;
 const CLOSE_DELAY = 300;
 
 const LINKS = [
-  {label: 'What’s new', href: '#new', fresh: true},
+  {label: 'Look', href: '#new'},
   {label: 'Features', href: '#features'},
   {label: 'Assistant', href: '#assistant'},
   {label: 'Pages', href: '#pages'},
   {label: 'Install', href: '#install'},
+  {label: 'Changelog', href: RELEASE.changelog},
 ];
 
 const SHORTCUTS: {icon: string; tint: Tint; label: string; act: (s: IsleStore) => void}[] = [
@@ -161,9 +163,8 @@ export function Nav() {
           {!narrow && (
             <nav className="flex items-center gap-0.5 text-[13.5px] text-white/60">
               {LINKS.map(l => (
-                <a key={l.href} href={l.href} className="relative whitespace-nowrap rounded-full px-2.5 py-1 transition-colors hover:bg-white/[.08] hover:text-white">
+                <a key={l.href} href={l.href} className="whitespace-nowrap rounded-full px-2.5 py-1 transition-colors hover:bg-white/[.08] hover:text-white">
                   {l.label}
-                  {l.fresh && <span aria-hidden className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[#0a84ff] shadow-[0_0_8px_#0a84ff]" />}
                 </a>
               ))}
             </nav>
@@ -173,18 +174,13 @@ export function Nav() {
               className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-white/[.08] text-white/80 transition-colors hover:bg-white/[.16] hover:text-white">
               <Icon name="isle-coffee-symbolic" size={15} />
             </a>
-            {/* Star: GitHub's own button, with the count once it is known. */}
+            {/* Star: GitHub's mark and the count in the metal pill, on dark glass, as on zickrian.dev. */}
             <a href={REPO} title="Star Isle on GitHub"
               aria-label={stars === null ? 'Star Isle on GitHub' : `Star Isle on GitHub, ${stars} stars`}
-              className="group inline-flex h-[30px] items-center gap-1.5 rounded-full bg-white pl-2.5 pr-1 text-[12.5px] font-semibold text-black transition-[background-color,box-shadow] hover:bg-white/90 hover:shadow-[0_0_0_4px_rgba(255,255,255,.14)]">
-              <GitHubMark size={13} />
-              <span className={stars === null ? 'pr-1.5' : ''}>Star</span>
-              {stars !== null && (
-                <span className="page-in inline-flex h-[22px] items-center gap-1 rounded-full bg-black/[.07] px-2 tabular-nums">
-                  <StarMark size={11} className="text-[#f5a623] transition-transform duration-500 group-hover:rotate-[72deg] group-hover:scale-125" />
-                  {formatStars(stars)}
-                </span>
-              )}
+              className={`inline-flex h-[32px] items-center gap-2 rounded-full bg-white/[.08] pl-3 text-[12.5px] font-semibold text-white transition-colors hairline hover:bg-white/[.14] ${stars === null ? 'pr-3' : 'pr-1'}`}>
+              <GitHubMark size={14} />
+              Star
+              {stars !== null && <span className="page-in inline-flex" aria-hidden><MetalPill text={formatStars(stars)} /></span>}
             </a>
           </div>
         </div>

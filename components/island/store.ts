@@ -74,8 +74,8 @@ export type IsleState = {
   engine: Engine;
 };
 
-export type Engine = 'Claude Code' | 'Codex' | 'Grok' | 'Antigravity';
-export const ENGINES: Engine[] = ['Claude Code', 'Codex', 'Grok', 'Antigravity'];
+export type Engine = 'Claude Code' | 'Codex' | 'Grok' | 'Antigravity' | 'Pi';
+export const ENGINES: Engine[] = ['Claude Code', 'Codex', 'Grok', 'Antigravity', 'Pi'];
 
 type Actions = {
   set: (partial: Partial<IsleState> | ((s: IsleState) => Partial<IsleState>)) => void;

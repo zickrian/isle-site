@@ -1,6 +1,6 @@
 'use client';
 
-// What's new in 1.7, shown with Isle's own screenshots: a screen that tilts up into view and drifts in on the
+// Isle's look, shown with its own screenshots: a screen that tilts up into view and drifts in on the
 // island, shot after shot, then every new thing in a card of its own, sliding in from the sides.
 
 import {motion, useScroll, useTransform} from 'motion/react';
@@ -52,7 +52,7 @@ function Showcase() {
           <div className="relative aspect-video overflow-hidden rounded-[20px] bg-[#0d2a26]">
             {SHOTS.map((s, i) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={s.key} src={asset(`/shots/desktop-${s.key}.webp`)} alt={`Isle 1.7 on a desktop. ${s.label}: ${s.text}`} aria-hidden={i !== at}
+              <img key={s.key} src={asset(`/shots/desktop-${s.key}.webp`)} alt={`Isle on a desktop. ${s.label}: ${s.text}`} aria-hidden={i !== at}
                 loading={i === 0 ? 'eager' : 'lazy'} decoding="async"
                 className={`kb absolute inset-0 h-full w-full object-cover ${i === at ? 'on' : ''}`}
                 style={{'--zoom': running ? s.zoom : 1, '--zoom-ms': `${SHOT_MS + 1000}ms`} as CSSProperties} />
@@ -182,16 +182,16 @@ function DateClock() {
 export function Glass() {
   return (
     <section className="pt-24 sm:pt-40">
-      <Chapter id="new" label={`New in ${RELEASE.version.replace(/\.\d+$/, '')}`} />
+      <Chapter id="new" label="Black or glass" />
       <div className="mx-auto max-w-[1200px] px-4 pt-14 sm:px-6 sm:pt-24">
         <div className="mx-auto max-w-[820px] text-center">
           <Reveal from="down">
             <a href={RELEASE.href} className="inline-flex items-center gap-2 rounded-full bg-white/[.06] px-3 py-1 text-[12.5px] font-medium text-white/65 hairline transition-colors hover:bg-white/[.1] hover:text-white">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#30d158] shadow-[0_0_8px_#30d158]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-white/80" />
               Isle {RELEASE.version} · out {RELEASE.date}
             </a>
           </Reveal>
-          <Headline lead="Isle, now made" dim="of glass." className="mt-6 text-[44px] sm:text-[72px]" />
+          <Headline lead="Isle, made" dim="of glass." className="mt-6 text-[44px] sm:text-[72px]" />
           <Reveal delay={350} from="blur">
             <Lede className="mx-auto mt-6 max-w-[560px]">
               Your wallpaper shows through, and the edge catches the light. Every picture here is Isle itself, on a real desktop.
@@ -203,7 +203,7 @@ export function Glass() {
 
         <div className="mt-24 sm:mt-32">
           <Reveal from="left" className="mb-8 flex items-end justify-between gap-6 sm:mb-10">
-            <h3 className="text-[28px] font-semibold tracking-[-0.035em] text-white sm:text-[36px]">Also in 1.7</h3>
+            <h3 className="text-[28px] font-semibold tracking-[-0.035em] text-white sm:text-[36px]">Make it yours</h3>
             <a href={RELEASE.changelog} className="hidden items-center gap-1.5 pb-1.5 text-[14px] font-medium text-white/55 transition-colors hover:text-white sm:inline-flex">
               Full changelog <Icon name="isle-chevron-right-symbolic" size={10} />
             </a>

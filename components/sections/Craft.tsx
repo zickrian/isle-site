@@ -5,12 +5,12 @@ import {Count} from '../Count';
 import {Reveal, Stagger} from '../Reveal';
 import {Chapter, Headline} from '../Type';
 
-/** From the README's Resource usage: measured on Ubuntu 24.04 with GNOME 46, Isle 1.0.0. */
+/** Isle 1.8.0's, from its CHANGELOG's Performance: GNOME 50 for Linux, Windows 11 in a virtual machine. */
 const STATS = [
-  {value: '10 MB', label: 'memory'},
+  {value: '11 MB', label: 'memory on Linux'},
+  {value: '15 MB', label: 'memory on Windows'},
   {value: '0%', label: 'CPU when idle'},
-  {value: '99.8%', label: 'frames on time'},
-  {value: '7.5 MB', label: 'on disk'},
+  {value: '0', label: 'frames dropped by Isle'},
 ];
 
 const PROMISES: {icon: string; tint: Tint; title: string; body: string}[] = [
@@ -38,8 +38,9 @@ export function Craft() {
         </Stagger>
         <Reveal from="fade" delay={300}>
           <p className="mx-auto mt-5 max-w-[640px] text-pretty text-center text-[13px] leading-relaxed text-white/35">
-            Measured on Ubuntu 24.04 with GNOME 46 (Isle 1.0). Memory is the background service and disk its programs; frames are over
-            40 openings, page changes, lyrics and alerts at 60 Hz. Closed and idle, Isle draws nothing at all.
+            Measured with Isle 1.8.0. On Linux, the background service on GNOME 50; on Windows 11, the whole app at rest, under
+            0.2% of one core, in a virtual machine. Frames are over 66 openings, closings and page changes at 60 Hz. Closed and
+            idle, Isle draws nothing at all.
           </p>
         </Reveal>
 

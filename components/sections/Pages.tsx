@@ -47,8 +47,8 @@ const PAGES: Page[] = [
     try: s => s.open('shelf')},
   {icon: 'isle-headphones-symbolic', tint: 'green', title: 'Devices', shot: 'devices', fresh: true,
     body: 'Each Bluetooth device, with its battery.', tags: ['Low battery alerts']},
-  {icon: 'isle-gauge', tint: 'graphite', title: 'AI usage', shot: 'usage',
-    body: 'Your Claude and ChatGPT limits at a glance.', tags: ['Claude', 'ChatGPT'],
+  {icon: 'isle-gauge', tint: 'graphite', title: 'AI usage', shot: 'usage', fresh: true,
+    body: 'Your AI plans’ limits at a glance, in your order.', tags: ['Claude', 'ChatGPT', 'Grok', 'Antigravity'],
     try: s => s.open('usage')},
   {icon: 'isle-apps', tint: 'yellow', title: 'Screen time', shot: 'apps',
     body: 'Where your time goes. Stays on your computer.', tags: ['Today', '7 days', '30 days']},
@@ -57,6 +57,8 @@ const PAGES: Page[] = [
 const LOOKS: [ShapeName, ColorName][] = [
   ['circle', 'cloud'], ['pebble', 'peach'], ['squircle', 'mint'], ['capsule', 'sky'],
   ['cloud', 'lavender'], ['hexagon', 'amber'], ['drop', 'coral'], ['ghost', 'graphite'],
+  ['cat', 'natural'], ['bunny', 'natural'], ['rocket', 'natural'], ['sprout', 'natural'],
+  ['star', 'natural'], ['chat', 'natural'], ['lightbulb', 'natural'], ['witch-hat', 'natural'],
 ];
 
 function BotLooks() {
@@ -69,7 +71,7 @@ function BotLooks() {
             className="flex w-full flex-col items-center gap-1.5 rounded-[16px] py-3 transition-colors hover:bg-white/[.05]">
             <BotCanvas size={56} shape={shape} color={color} />
             <span className="text-[13px] font-medium text-ink-2">{SHAPES[shape].label}</span>
-            <span className="-mt-1.5 text-[12px] text-ink-4">{COLORS[color].label}</span>
+            <span className="-mt-1.5 text-[12px] text-ink-4">{color === 'natural' ? 'Its own colours' : COLORS[color].label}</span>
           </button>
         </li>
       ))}
@@ -133,7 +135,7 @@ export function Pages() {
             <button key={p.title} type="button" role="tab" aria-selected={i === on} onClick={() => pick(i)}
               className={`pane group relative flex min-w-0 flex-col items-start gap-2.5 rounded-[22px] p-3.5 text-left sm:p-5 ${i === on ? 'pane-on' : 'pane-hover'}`}>
               <span className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105"><AppIcon icon={p.icon} tint={p.tint} size={34} /></span>
-              {p.fresh && <span className="absolute right-3 top-3 rounded-full bg-[#30d158]/15 px-2 py-0.5 text-[10.5px] font-semibold text-[#30d158] sm:right-4 sm:top-4">New</span>}
+              {p.fresh && <span className="absolute right-3 top-3 rounded-full bg-white/[.12] px-2 py-0.5 text-[10.5px] font-semibold text-white/85 sm:right-4 sm:top-4">New</span>}
               <div className="min-w-0">
                 <div className={`text-[15px] font-semibold tracking-[-0.015em] ${i === on ? 'text-white' : 'text-white/85'}`}>{p.title}</div>
                 <p className="mt-1 text-[12.5px] leading-snug text-white/50 sm:text-[13px]">{p.body}</p>
@@ -146,7 +148,7 @@ export function Pages() {
         <Reveal from="scale" className="pane mt-24 rounded-[28px] p-6 sm:mt-32 sm:p-10">
           <div className="text-center">
             <h3 className="text-[28px] font-semibold tracking-[-0.035em] text-white sm:text-[34px]">Make it yours.</h3>
-            <p className="mt-2 text-[15.5px] text-white/55">Eight shapes, eleven colours. Pick one to meet it.</p>
+            <p className="mt-2 text-[15.5px] text-white/55">Twenty-five shapes, from a circle to a cat or a rocket, in their own colours or any of yours. Pick one to meet it.</p>
           </div>
           <div className="mt-8"><BotLooks /></div>
         </Reveal>

@@ -1,8 +1,16 @@
 name: Deploy to GitHub Pages
 
+# The page shows Isle's newest release for Linux and for Windows (scripts/release.mjs reads them from GitHub at
+# build time). Besides a push, it is checked every hour and rebuilt only when GitHub has a newer release for either
+# system than the live page shows, so a new Isle reaches the page by itself within the hour. An `isle-release`
+# repository dispatch rebuilds it at once.
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 * * * *'
+  repository_dispatch:
+    types: [isle-release]
   workflow_dispatch:
 
 permissions:
@@ -15,14 +23,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # On the schedule only: is the live page behind GitHub's latest release?
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      stale: ${{ steps.compare.outputs.stale }}
+    steps:
+      - id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != schedule ]; then echo "stale=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Each system's newest release, as scripts/release.mjs picks it: the newest out with that system's file.
+          releases="$(gh api 'repos/zickrian/isle/releases?per_page=30')"
+          newest() {
+            jq -r --arg file "$1" '[.[] | select((.draft | not) and (.prerelease | not) and (.tag_name | test("^v[0-9]+[.][0-9]+[.][0-9]+$"))) | (.tag_name | ltrimstr("v")) as $v | select(any(.assets[]; .name == ($file | gsub("VERSION"; $v)))) | $v] | first // empty' <<< "$releases"
+          }
+          linux="$(newest isle-VERSION-x86_64-linux.tar.gz)"
+          windows="$(newest isle-VERSION-windows-x64-setup.exe)"
+          page="$(curl -fsSL --retry 3 https://zickrian.me/isle-site/release.json || echo '{}')"
+          live_linux="$(jq -r '.linux.version // .version // empty' <<< "$page")"
+          live_windows="$(jq -r '.windows.version // empty' <<< "$page")"
+          echo "GitHub: Linux $linux, Windows ${windows:-none}; live page: Linux ${live_linux:-unknown}, Windows ${live_windows:-none}"
+          if { [ -n "$linux" ] && [ "$linux" != "$live_linux" ]; } || { [ -n "$windows" ] && [ "$windows" != "$live_windows" ]; }; then
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: check
+    if: needs.check.outputs.stale == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
         with:
           version: 10
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -31,6 +70,7 @@ jobs:
       - run: pnpm build
         env:
           BASE_PATH: /isle-site
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out

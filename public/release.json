@@ -1,0 +1,14 @@
+{
+  "version": "1.7.3",
+  "date": "18 Nov 2026",
+  "tag": "v1.7.3",
+  "linux": {
+    "version": "1.7.3",
+    "date": "18 Nov 2026",
+    "tag": "v1.7.3",
+    "tarball": "https://github.com/zickrian/isle/releases/download/v1.7.3/isle-1.7.3-x86_64-linux.tar.gz",
+    "deb": "https://github.com/zickrian/isle/releases/download/v1.7.3/isle_1.7.3_amd64.deb",
+    "rpm": "https://github.com/zickrian/isle/releases/download/v1.7.3/isle-1.7.3-1.x86_64.rpm"
+  },
+  "windows": null
+}

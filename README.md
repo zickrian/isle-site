@@ -30,4 +30,7 @@ screenshots (`~/Videos/Isle-glass-demo/screenshots`, or `SHOTS=…`) into `publi
 - `components/Reveal.tsx`, `Type.tsx` — how things arrive in view (from below, a side, a blur; words one by one);
   the motions are in `app/globals.css`, with `.pane` for the cards.
 - `lib/site.ts` — the repository, the release shown on the page, and the site's address.
+- `app/changelog/` — the Changelog page: Isle's own `CHANGELOG.md`, whole, a section per release. `scripts/changelog.mjs`
+  copies it from the repository's main branch into `lib/changelog.md` before every build, as `scripts/release.mjs` does
+  the newest release's version and date into `lib/release.json`.
 - `CREDITS.md` — the typeface, logos, bot and the covers in the screenshots.

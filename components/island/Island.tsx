@@ -46,7 +46,7 @@ export function IsleProvider({init, children}: {init?: IsleInit; children: React
 /** What lights the island's edge now: its colours, how strong, and how loud. */
 function auraFor(s: IsleStore, time: number): {colors: RGB[]; strength: number; level: number} | null {
   if (s.presentation === 'voice') {
-    const colors = paletteFor(s.bot.color).glow;
+    const colors = paletteFor(s.bot.color, s.bot.shape).glow;
     const v = s.voice;
     let level = 0.05;
     if (v.phase === 'listening')
