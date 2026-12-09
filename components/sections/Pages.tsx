@@ -25,7 +25,7 @@ const PAGES: Page[] = [
     body: 'The line being sung, in the cover’s colour.', tags: ['LRCLIB', 'Cover colour'],
     try: s => { s.set({musicMode: 'lyrics', playing: true}); s.open('music'); }},
   {icon: 'isle-sparkle-symbolic', tint: 'blue', title: 'Assistant', shot: 'assistant',
-    body: 'Ask aloud or type. Every command waits for Run.', tags: ['Super+I', 'Voice', 'Run or Deny'],
+    body: 'Type, or ask aloud on Linux. Every command waits for Run.', tags: ['Super+I', 'Voice', 'Run or Deny'],
     try: s => s.openVoice()},
   {icon: 'isle-bell', tint: 'red', title: 'Notifications', shot: 'notifications',
     body: 'A tidy list, with Reply and Do Not Disturb.', tags: ['Reply', 'Do Not Disturb'],

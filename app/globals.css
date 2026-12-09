@@ -389,6 +389,8 @@ body { background: #000; }
   font-size: 26px; font-weight: 600; letter-spacing: -0.03em; color: #f5f5f7; }
 .changelog h2 span { margin-left: 0.4em; font-size: 14px; font-weight: 400; letter-spacing: 0; color: #86868b; }
 .changelog h3 { margin-top: 1.8em; font-size: 15.5px; font-weight: 600; color: #f5f5f7; }
+/* Since 1.8.3 a release is split by system (h3) and then by kind of change (h4). */
+.changelog h4 { margin-top: 1.2em; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; color: #a1a1a6; }
 .changelog ul { list-style: disc; padding-left: 1.25em; }
 .changelog li + li { margin-top: 0.5em; }
 .changelog strong { color: #f5f5f7; font-weight: 600; }
