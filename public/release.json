@@ -1,19 +1,19 @@
 {
-  "version": "1.8.3",
-  "date": "9 Dec 2026",
-  "tag": "v1.8.3",
+  "version": "1.8.4",
+  "date": "13 Dec 2026",
+  "tag": "v1.8.4",
   "linux": {
-    "version": "1.8.3",
-    "date": "9 Dec 2026",
-    "tag": "v1.8.3",
-    "tarball": "https://github.com/zickrian/isle/releases/download/v1.8.3/isle-1.8.3-x86_64-linux.tar.gz",
-    "deb": "https://github.com/zickrian/isle/releases/download/v1.8.3/isle_1.8.3_amd64.deb",
-    "rpm": "https://github.com/zickrian/isle/releases/download/v1.8.3/isle-1.8.3-1.x86_64.rpm"
+    "version": "1.8.4",
+    "date": "13 Dec 2026",
+    "tag": "v1.8.4",
+    "tarball": "https://github.com/zickrian/isle/releases/download/v1.8.4/isle-1.8.4-x86_64-linux.tar.gz",
+    "deb": "https://github.com/zickrian/isle/releases/download/v1.8.4/isle_1.8.4_amd64.deb",
+    "rpm": "https://github.com/zickrian/isle/releases/download/v1.8.4/isle-1.8.4-1.x86_64.rpm"
   },
   "windows": {
-    "version": "1.8.3",
-    "date": "9 Dec 2026",
-    "tag": "v1.8.3",
-    "setup": "https://github.com/zickrian/isle/releases/download/v1.8.3/isle-1.8.3-windows-x64-setup.exe"
+    "version": "1.8.4",
+    "date": "13 Dec 2026",
+    "tag": "v1.8.4",
+    "setup": "https://github.com/zickrian/isle/releases/download/v1.8.4/isle-1.8.4-windows-x64-setup.exe"
   }
 }
