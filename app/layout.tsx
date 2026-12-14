@@ -26,7 +26,7 @@ const preview = {
 };
 // Says GNOME and Windows up front, so search engines tell this Isle from other apps of the same name.
 const title = 'Isle: a dynamic island for GNOME and Windows · The notch your desktop never had';
-const description = 'Free, open-source dynamic island for the top of your screen, on Linux with GNOME and on Windows 11: music with synced lyrics, calls, notifications, a focus timer, a clipboard and an AI assistant.';
+const description = 'Free, open-source dynamic island for the top of your screen, on Linux with GNOME and on Windows: music with synced lyrics, calls, notifications, a focus timer, a clipboard and an AI assistant.';
 const short = 'Your music, your day, your coding agents and an assistant that does things, one hover away. Free and open source.';
 
 export const metadata: Metadata = {

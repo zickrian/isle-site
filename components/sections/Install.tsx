@@ -63,7 +63,7 @@ function Setup() {
 }
 
 const WINDOWS_STEPS: Step[] = [
-  {title: 'Download the setup', body: 'For Windows 11, 64-bit. About 4 MB.', extra: <Setup />, from: 'up'},
+  {title: 'Download the setup', body: 'For Windows, 64-bit. About 4 MB.', extra: <Setup />, from: 'up'},
   {title: 'Open it', body: 'It installs for you alone, with no administrator, and starts Isle. While Isle is not signed yet, Windows may ask first: More info, then Run anyway.', from: 'left'},
   {title: 'Look up', body: 'Point at the top of the screen. Win+Alt+I to ask. Isle updates itself from then on.', from: 'right'},
 ];
@@ -90,7 +90,7 @@ export function Install() {
           <Headline lead="Up and running" dim="in a minute." className="text-[40px] sm:text-[60px]" />
           <Reveal from="blur" delay={300}>
             <Lede className="mx-auto mt-5 max-w-[520px]">
-              On Linux with GNOME 46 to 51, and on Windows 11.
+              On Linux with GNOME 46 to 51, and on Windows.
             </Lede>
             <div role="tablist" aria-label="Your system" className="mt-7 inline-flex rounded-full bg-white/[.05] p-1 hairline">
               {SYSTEMS.map(s => (

@@ -19,7 +19,7 @@ const CHOICES: Choice[] = [
   {key: 'rpm', mark: LINUX, title: 'Linux · .rpm', note: 'Fedora', href: RELEASE.linux?.rpm},
   {key: 'command', mark: <Icon name="isle-terminal-symbolic" size={14} />, title: 'Linux · one command',
     note: 'Any distribution, GNOME 46–51', href: '#install'},
-  {key: 'windows', mark: WINDOWS, title: 'Windows · setup', note: 'Windows 11, 64-bit', href: RELEASE.windows?.setup},
+  {key: 'windows', mark: WINDOWS, title: 'Windows · setup', note: 'Windows, 64-bit', href: RELEASE.windows?.setup},
 ];
 
 /** The button's own choice for the visitor's system: the file it takes, or none when there is no build for it. */
