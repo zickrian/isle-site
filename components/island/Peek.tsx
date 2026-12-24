@@ -4,6 +4,8 @@
 
 import {useEffect, useState, type CSSProperties, type ReactNode} from 'react';
 import {useIsle, useIsleApi, type Alert} from './store';
+import type {AppName} from './data';
+import {AppTile} from './AppTile';
 import {BotCanvas} from './BotCanvas';
 import {Icon, Ring} from './widgets';
 
@@ -123,24 +125,13 @@ function Row({badge, title, subtitle, accessory}: {badge: ReactNode; title: Reac
   );
 }
 
-const Envelope = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
-    <rect x="2" y="3.5" width="12" height="9" rx="2" /><path d="M2.5 5l5.5 4 5.5-4" />
-  </svg>
-);
-const Bubble = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 2c3.6 0 6.5 2.3 6.5 5.2S11.6 12.4 8 12.4c-.6 0-1.2-.1-1.8-.2L3 13.8l.8-2.6C2.3 10.3 1.5 8.8 1.5 7.2 1.5 4.3 4.4 2 8 2z" /></svg>
-);
-export const AppGlyph = ({kind}: {kind: string}) => kind === 'mail' ? <Envelope /> : kind === 'chat' ? <Bubble />
-  : <Icon name={kind === 'calendar' ? 'isle-calendar' : kind === 'update' ? 'isle-update-symbolic' : 'isle-info-symbolic'} size={14} />;
-
 /** The bot with a small badge on its corner: "!" while it asks, a tick or a cross once answered. */
 function BotBadge({mark, shape, color}: {mark: '!' | 'check' | 'cross'; shape: import('@/lib/bot').ShapeName; color: import('@/lib/bot').ColorName}) {
   const bg = mark === '!' ? '#ff9f0a' : mark === 'check' ? '#30d158' : '#ff453a';
   return (
     <span className={mark === 'check' ? 'm-hop' : mark === 'cross' ? 'm-shake' : undefined} style={{position: 'relative', width: 46, height: 46, flex: 'none', display: 'block'}}>
       <BotCanvas size={46} shape={shape} color={color} form={mark === '!' ? 'asking' : mark === 'check' ? 'success' : 'error'} follow={false} />
-      <span style={{position: 'absolute', left: 1, top: 1, width: 16, height: 16, borderRadius: 8, background: bg, border: '1.5px solid #000',
+      <span style={{position: 'absolute', left: 1, top: 1, width: 16, height: 16, borderRadius: 8, background: bg, border: '1.5px solid var(--badge-line)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff'}}>
         {mark === '!' ? <svg width="8" height="10" viewBox="0 0 8 10"><path d="M4 1.5v4.2" stroke="#fff" strokeWidth="2" strokeLinecap="round" /><circle cx="4" cy="8.4" r="1.1" fill="#fff" /></svg>
           : mark === 'check' ? <svg width="9" height="9" viewBox="0 0 9 9"><path d="M1.6 4.8l2 2 3.8-4.4" stroke="#fff" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -247,11 +238,15 @@ export function Peek() {
     body = <Row badge={<Badge icon="isle-bell" tone="warn" motion="ring" />} title={<span className="isle-clamp-2">{d.text ?? 'Send the launch notes to Ana'}</span>} subtitle="Reminder" />;
     break;
   case 'meeting':
-    body = <Row badge={<Badge icon="isle-video-symbolic" tone="calendar" motion="bounce" />} title="Weekly sync in 5 min" subtitle={'17:30 – 18:00 · Google Meet'}
-      accessory={<Pill kind="accent" onClick={() => api.getState().dismissAlert()}>Join</Pill>} />;
+    body = <Row badge={<Badge icon="isle-video-symbolic" tone="calendar" motion="bounce" />} title="Weekly sync in 5 min" subtitle={'09:30 – 10:00 · Google Meet'}
+      accessory={<Pill kind="accent" onClick={() => {
+        api.getState().dismissAlert();
+        api.getState().startCall();
+        api.getState().open('call');
+      }}>Join</Pill>} />;
     break;
   case 'notification':
-    body = <Row badge={<Badge icon={<AppGlyph kind={(d.badge as string) ?? 'mail'} />} motion="ring" />} title={d.title ?? 'Ana'}
+    body = <Row badge={<span className="m-ring" style={{display: 'flex', padding: 2}}><AppTile app={(d.badge as AppName) ?? 'mail'} size={28} /></span>} title={d.title ?? 'Ana'}
       subtitle={d.body ?? 'Lunch at 12? I booked the place by the park.'}
       accessory={<Pill onClick={() => api.getState().dismissAlert()}>{d.action ?? 'Reply'}</Pill>} />;
     break;

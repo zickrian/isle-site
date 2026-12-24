@@ -2,7 +2,8 @@
 
 // The assistant (voice.js): the bot, what it heard, the step it is on, and a command waiting for Run.
 
-import {AnimatePresence, motion} from 'motion/react';
+import {AnimatePresence} from 'motion/react';
+import * as m from 'motion/react-m';
 import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {IDEAS, useIsle, useIsleApi} from './store';
 import {BotCanvas} from './BotCanvas';
@@ -26,9 +27,9 @@ export function Command({text}: {text: string}) {
 function Fade({id, children}: {id: string; children: ReactNode}) {
   return (
     <AnimatePresence mode="wait" initial={false}>
-      <motion.div key={id} initial={{opacity: 0}} animate={{opacity: 1, transition: {duration: 0.22, delay: 0.04}}} exit={{opacity: 0, transition: {duration: 0.1}}}>
+      <m.div key={id} initial={{opacity: 0}} animate={{opacity: 1, transition: {duration: 0.22, delay: 0.04}}} exit={{opacity: 0, transition: {duration: 0.1}}}>
         {children}
-      </motion.div>
+      </m.div>
     </AnimatePresence>
   );
 }
@@ -37,6 +38,7 @@ export function VoiceView() {
   const api = useIsleApi();
   const v = useIsle(s => s.voice);
   const bot = useIsle(s => s.bot);
+  const narrow = useIsle(s => s.narrow);
   const [draft, setDraft] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const now = useNow(500);
@@ -49,7 +51,9 @@ export function VoiceView() {
     return () => clearTimeout(t);
   }, [v.phase, v.typing, api]);
   useEffect(() => {
-    if (v.typing)
+    // Only under the visitor's own pointer: the page's story must not take the keyboard from its scrolling, nor a
+    // touch screen bring one up.
+    if (v.typing && api.getState().hold && window.matchMedia('(pointer: fine)').matches)
       inputRef.current?.focus({preventScroll: true});
   }, [v.typing]);
 
@@ -60,7 +64,7 @@ export function VoiceView() {
     api.getState().ask(text.trim());
   };
   const typing = v.typing || (v.phase === 'reply');
-  const width = v.phase === 'listening' && !v.typing ? 280 : 600;
+  const width = v.phase === 'listening' && !v.typing ? 280 : narrow ? 480 : 600;
   const form = v.phase === 'listening' ? (v.typing ? 'typing' : 'listening') : v.phase === 'thinking' ? 'thinking'
     : v.phase === 'card' ? (v.cardState === 'running' ? 'running' : v.cardState === 'done' ? 'success' : 'asking') : 'reply';
 

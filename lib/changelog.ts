@@ -6,22 +6,24 @@ import {join} from 'node:path';
 import {marked} from 'marked';
 import {REPO} from './site';
 
-/** The whole changelog as HTML: its text as it is, each release's heading an anchor (#v1.8.0). */
-export function changelog(): string {
+export type Release = {version: string; date: string; html: string};
+
+/** A sign before each kind of change, as a diff would have it. */
+const KINDS: Record<string, string> = {Added: '+', Changed: '~', Fixed: '*', Performance: '^', Removed: '-', Security: '#'};
+
+/** Every release, newest first: its text as it is. */
+export function releases(): Release[] {
   const text = readFileSync(join(process.cwd(), 'lib', 'changelog.md'), 'utf8')
-    // The page has its own title, and nothing is "unreleased" on it.
-    .replace(/^# Changelog\s*$/m, '')
-    .replace(/^## \[Unreleased\]\s*$/m, '')
     // Its link definitions ([1.8.0]: …) are for the headings on GitHub.
     .replace(/^\[[^\]\n]+\]: \S+$/gm, '')
-    .replace(/^## \[(\d+\.\d+\.\d+)\] - (\S+)\s*$/gm, '<h2 id="v$1">$1 <span>$2</span></h2>\n')
-    // Its pictures by their place in the repository: from there.
-    .replace(/(src|srcset)="docs\/images\//g, `$1="${REPO}/raw/main/docs/images/`);
-  return marked.parse(text, {async: false, gfm: true});
-}
-
-/** Every release in it, newest first, for the list beside the text. */
-export function versions(): string[] {
-  const text = readFileSync(join(process.cwd(), 'lib', 'changelog.md'), 'utf8');
-  return [...text.matchAll(/^## \[(\d+\.\d+\.\d+)\]/gm)].map(match => match[1]);
+    // Its pictures and links by their place in the repository: from there.
+    .replace(/(src|srcset)="docs\/images\//g, `$1="${REPO}/raw/main/docs/images/`)
+    .replace(/\]\(docs\//g, `](${REPO}/blob/main/docs/`);
+  // What comes before the first release says what the file is; the page has its own words for that.
+  return text.split(/^(?=## \[\d+\.\d+\.\d+\])/m).slice(1).map(part => {
+    const [, version, date] = part.match(/^## \[(\d+\.\d+\.\d+)\] - (\S+)/)!;
+    const html = marked.parse(part.slice(part.indexOf('\n')), {async: false, gfm: true})
+      .replace(/<h([34])>(\w+)<\/h\1>/g, (whole, level, kind) => (KINDS[kind] ? `<h${level} class="kind"><span aria-hidden="true">${KINDS[kind]}</span>${kind}</h${level}>` : whole));
+    return {version, date, html};
+  });
 }

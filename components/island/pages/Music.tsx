@@ -16,28 +16,29 @@ function useProgress() {
   return {pos, length};
 }
 
-function Progress({compact = false}: {compact?: boolean}) {
+export function Progress({top = 6}: {top?: number}) {
   const api = useIsleApi();
-  const track = useIsle(s => s.track);
+  // Read again as the track or the place in it changes, not only on the next tick.
+  useIsle(s => s.track);
+  useIsle(s => s.pos0);
   const {pos, length} = useProgress();
-  void track;
   return (
-    <div style={{display: 'flex', alignItems: 'center', gap: 10, paddingTop: compact ? 2 : 6}}>
+    <div style={{display: 'flex', alignItems: 'center', gap: 10, paddingTop: top}}>
       <span className="isle-time">{fmt(pos)}</span>
-      <Slider value={pos / length} onChange={v => api.getState().seek(v * length)} />
+      <Slider value={pos / length} onChange={v => api.getState().seek(v * length)} label="Position" />
       <span className="isle-time" style={{textAlign: 'right'}}>{'−'}{fmt(length - pos)}</span>
     </div>
   );
 }
 
-function Transport({gap = 20}: {gap?: number}) {
+export function Transport({gap = 20, pad = 6}: {gap?: number; pad?: number}) {
   const api = useIsleApi();
   const playing = useIsle(s => s.playing);
   return (
     <div style={{display: 'flex', alignItems: 'center', justifyContent: 'center', gap}}>
-      <IconButton icon="isle-backward-symbolic" size={18} label="Previous" onClick={() => api.getState().skip(-1)} />
-      <IconButton icon={playing ? 'isle-pause-symbolic' : 'isle-play-symbolic'} size={22} label={playing ? 'Pause' : 'Play'} onClick={() => api.getState().togglePlay()} />
-      <IconButton icon="isle-forward-symbolic" size={18} label="Next" onClick={() => api.getState().skip(1)} />
+      <IconButton icon="isle-backward-symbolic" size={18} pad={pad} label="Previous" onClick={() => api.getState().skip(-1)} />
+      <IconButton icon={playing ? 'isle-pause-symbolic' : 'isle-play-symbolic'} size={22} pad={pad} label={playing ? 'Pause' : 'Play'} onClick={() => api.getState().togglePlay()} />
+      <IconButton icon="isle-forward-symbolic" size={18} pad={pad} label="Next" onClick={() => api.getState().skip(1)} />
     </div>
   );
 }
@@ -46,21 +47,19 @@ function Player() {
   const api = useIsleApi();
   const t = TRACKS[useIsle(s => s.track)];
   return (
-    <div style={{display: 'flex', gap: 20, alignItems: 'center', height: 130}}>
+    <div style={{display: 'flex', gap: 20, alignItems: 'center', height: 144}}>
       <div style={{position: 'relative', flex: 'none'}}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={t.cover} width={104} height={104} alt={`Cover of ${t.title}`} style={{borderRadius: 16, display: 'block'}} />
-        <span style={{position: 'absolute', right: -5, bottom: -5, padding: 2, borderRadius: 999, background: '#000', display: 'flex'}}>
-          <SpotifyBadge />
-        </span>
+        <PlayerBadge />
       </div>
       <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4}}>
         <div style={{display: 'flex', gap: 8, alignItems: 'flex-start'}}>
           <div style={{flex: 1, minWidth: 0}}>
             <div className="isle-track-title isle-ellipsis">{t.title}</div>
-            <div className="isle-ellipsis" style={{fontSize: 13, color: 'rgba(255,255,255,.55)'}}>{t.artist} {'—'} {t.album}</div>
+            <div className="isle-ellipsis isle-dim" style={{fontSize: 13}}>{t.artist} {'—'} {t.album}</div>
           </div>
-          <div style={{display: 'flex', gap: 2}}>
+          <div style={{display: 'flex', gap: 2, marginRight: -6}}>
             <IconButton icon="isle-lyrics" size={18} pad={5} label="Lyrics" style={{color: 'rgba(255,255,255,.75)'}} onClick={() => api.getState().set({musicMode: 'lyrics'})} />
             <IconButton icon="isle-output" size={18} pad={5} label="Sound output" style={{color: 'rgba(255,255,255,.75)'}} onClick={() => api.getState().set({musicMode: 'audio'})} />
           </div>
@@ -72,12 +71,13 @@ function Player() {
   );
 }
 
-function SpotifyBadge() {
+/** Which app plays, on the cover's corner: the demo's own, so none is a real one. */
+function PlayerBadge() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-      <circle cx="12" cy="12" r="11" fill="#1ed760" />
-      <path d="M6.5 9.4c3.7-1.1 8-.8 11.2 1.1M7.2 12.4c3-.8 6.4-.5 9 1M7.9 15.2c2.3-.6 4.9-.4 6.9.8" stroke="#000" strokeWidth="1.6" strokeLinecap="round" fill="none" />
-    </svg>
+    <span aria-hidden style={{position: 'absolute', right: -5, bottom: -5, width: 24, height: 24, borderRadius: 8, border: '2px solid var(--badge-line)',
+      background: 'linear-gradient(#ff7d96, #e8194a)', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+      <Icon name="isle-music-fill" size={12} />
+    </span>
   );
 }
 
@@ -85,6 +85,7 @@ function Lyrics() {
   const api = useIsleApi();
   const s = {track: useIsle(st => st.track), playing: useIsle(st => st.playing)};
   const t = TRACKS[s.track];
+  const narrow = useIsle(st => st.narrow);
   const {pos} = useProgress();
   const loopAt = t.lyrics[t.lyrics.length - 1][0] + 4;
   const p = pos % loopAt;
@@ -105,8 +106,8 @@ function Lyrics() {
   }, [current, s.track]);
 
   return (
-    <div style={{display: 'flex', gap: 26, height: 140}}>
-      <div style={{width: 232, flex: 'none', display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'center'}}>
+    <div style={{display: 'flex', gap: narrow ? 16 : 26, height: 144}}>
+      <div style={{width: narrow ? 200 : 248, flex: 'none', display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 6}}>
         <div style={{display: 'flex', gap: 12, alignItems: 'center'}}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={t.cover} width={64} height={64} alt={`Cover of ${t.title}`} style={{borderRadius: 12, flex: 'none'}} />
@@ -116,10 +117,10 @@ function Lyrics() {
             <div style={{paddingTop: 5}}><MusicBars playing={s.playing} height={11} /></div>
           </div>
         </div>
-        <Progress compact />
+        <Progress top={0} />
         <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4}}>
           <IconButton icon="isle-lyrics-fill" size={18} pad={5} label="Hide lyrics" active onClick={() => api.getState().set({musicMode: 'player'})} />
-          <Transport gap={14} />
+          <Transport gap={narrow ? 2 : 14} />
           <IconButton icon="isle-output" size={18} pad={5} label="Sound output" style={{color: 'rgba(255,255,255,.75)'}} onClick={() => api.getState().set({musicMode: 'audio'})} />
         </div>
       </div>
@@ -163,13 +164,13 @@ function Audio() {
     <div style={{display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4}}>
       <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
         <IconButton icon={speaker} size={18} label="Mute" onClick={() => api.getState().setVolume(volume > 0 ? 0 : 0.5)} />
-        <Slider value={volume} onChange={v => api.getState().setVolume(v)} />
+        <Slider value={volume} onChange={v => api.getState().setVolume(v)} label="Volume" />
         <span className="tnum" style={{fontSize: 12, fontWeight: 600, minWidth: 46, color: 'rgba(255,255,255,.85)', textAlign: 'right'}}>{Math.round(volume * 100)}%</span>
         <IconButton icon="isle-output-fill" size={18} pad={5} label="Back to the player" active onClick={() => api.getState().set({musicMode: 'player'})} />
       </div>
       <div style={{display: 'flex', flexDirection: 'column', gap: 4}}>
         {OUTPUTS.map((o, i) => (
-          <button key={o.name} type="button" className="isle-output-row" onClick={e => { e.stopPropagation(); api.getState().set({output: i}); }}>
+          <button key={o.name} type="button" className={`isle-output-row ${i === output ? 'on' : ''}`} aria-pressed={i === output} onClick={e => { e.stopPropagation(); api.getState().set({output: i}); }}>
             <Icon name={o.icon} size={18} />
             <span style={{flex: 1, textAlign: 'left'}}>
               <span style={{fontSize: 13, fontWeight: 600, display: 'block'}}>{o.name}</span>

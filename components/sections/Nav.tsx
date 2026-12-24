@@ -1,206 +1,149 @@
 'use client';
 
-// The site's navigation as an island: a black notch hanging from the top of the window, drawn and
-// sprung like Isle's. Rest the pointer on it and it opens into shortcuts that try things on the demo.
-
-import {useCallback, useEffect, useRef, useState} from 'react';
-import {GENTLE, ISLAND, Spring} from '@/lib/spring';
-import {traceNotch} from '@/lib/notch';
+import {useEffect, useRef, useState, type CSSProperties} from 'react';
 import {asset} from '@/lib/asset';
 import {RELEASE, REPO, SUPPORT} from '@/lib/site';
 import {formatStars, useStars} from '@/lib/stars';
-import {AppIcon, type Tint} from '../AppIcon';
-import {showOnDemo} from '../demo';
-import {useIsle, useIsleApi, type IsleStore} from '../island/store';
-import {Icon, MusicBars} from '../island/widgets';
+import {Icon} from '../island/widgets';
 import {GitHubMark} from '../Marks';
-import {MetalPill} from '../MetalPill';
 
-const CANVAS_W = 960;
-const CANVAS_H = 240;
-const BAR_W = 720;
-const BAR_H = 44;
-const OPEN_W = 760;
-const OPEN_H = 196;
-/** Below this the links leave the bar, and it spans the window. */
-const NARROW = 800;
-const HOVER_DELAY = 120;
-const CLOSE_DELAY = 300;
-
+const HOME = asset('/');
 const LINKS = [
-  {label: 'Look', href: '#new'},
-  {label: 'Features', href: '#features'},
-  {label: 'Assistant', href: '#assistant'},
-  {label: 'Pages', href: '#pages'},
-  {label: 'Install', href: '#install'},
-  {label: 'Changelog', href: RELEASE.changelog},
+  {key: 'new', label: 'Look', href: `${HOME}#new`},
+  {key: 'features', label: 'Features', href: `${HOME}#features`},
+  {key: 'assistant', label: 'Assistant', href: `${HOME}#assistant`},
+  {key: 'pages', label: 'Pages', href: `${HOME}#pages`},
+  {key: 'install', label: 'Install', href: `${HOME}#install`},
+  {key: 'changelog', label: 'Changelog', href: RELEASE.changelog},
 ];
 
-const SHORTCUTS: {icon: string; tint: Tint; label: string; act: (s: IsleStore) => void}[] = [
-  {icon: 'isle-sparkle-symbolic', tint: 'indigo', label: 'Assistant', act: s => s.openVoice()},
-  {icon: 'isle-music', tint: 'pink', label: 'Music', act: s => { s.set({musicMode: 'player'}); s.open('music'); }},
-  {icon: 'isle-lyrics', tint: 'purple', label: 'Lyrics', act: s => { s.set({musicMode: 'lyrics', playing: true}); s.open('music'); }},
-  {icon: 'isle-timer', tint: 'orange', label: 'Focus', act: s => s.open('focus')},
-  {icon: 'isle-terminal-symbolic', tint: 'dark', label: 'Agents', act: s => s.showAlert('approval', {project: 'shop', agent: 'Claude Code', command: 'git push origin main'})},
-  {icon: 'isle-bolt', tint: 'green', label: 'Alerts', act: s => s.showAlert('charging')},
-];
-
-export function Nav() {
-  const api = useIsleApi();
-  const playing = useIsle(s => s.playing);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [open, setOpen] = useState(false);
-  const [narrow, setNarrow] = useState(false);
-  const [viewport, setViewport] = useState(0);
-  const [scrolled, setScrolled] = useState(false);
-  const [ready, setReady] = useState(false);
-  const stars = useStars();
-  // It starts as a sliver at the top of the window and springs down into the bar, as Isle's island does.
-  const springs = useRef({w: new Spring(160, ISLAND), h: new Spring(0, ISLAND), r: new Spring(6, GENTLE), s: new Spring(4, GENTLE)});
-  const frame = useRef(0);
-  const timers = useRef<{open?: ReturnType<typeof setTimeout>; close?: ReturnType<typeof setTimeout>}>({});
-
-  const draw = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas)
-      return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    if (canvas.width !== CANVAS_W * dpr) {
-      canvas.width = CANVAS_W * dpr;
-      canvas.height = CANVAS_H * dpr;
+/** The section across the middle of the window, of those the bar links to. */
+function useReading() {
+  const [reading, setReading] = useState<string | null>(null);
+  useEffect(() => {
+    const io = new IntersectionObserver(entries => {
+      for (const {isIntersecting, target} of entries)
+        setReading(was => (isIntersecting ? target.id : was === target.id ? null : was));
+    }, {rootMargin: '-45% 0px -55% 0px'});
+    for (const {key} of LINKS) {
+      const section = document.getElementById(key);
+      if (section)
+        io.observe(section);
     }
-    const cr = canvas.getContext('2d')!;
-    cr.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cr.clearRect(0, 0, CANVAS_W, CANVAS_H);
-    const {w, h, r, s} = springs.current;
-    const width = Math.max(0, w.value), height = Math.max(0, h.value);
-    const shoulder = Math.min(s.value, height / 2);
-    traceNotch(cr, (CANVAS_W - width) / 2, width, height, Math.max(0, Math.min(r.value, height - shoulder, width / 2)), shoulder);
-    cr.fillStyle = '#000';
-    cr.fill();
-    // A hairline round it, so the notch reads on the black page.
-    cr.strokeStyle = 'rgba(255,255,255,.09)';
-    cr.lineWidth = 1;
-    cr.stroke();
+    return () => io.disconnect();
   }, []);
+  return reading;
+}
 
-  const animate = useCallback(() => {
-    if (frame.current)
-      return;
-    let last = performance.now();
-    const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      const sp = springs.current;
-      let settled = true;
-      for (const spring of [sp.w, sp.h, sp.r, sp.s])
-        settled = spring.step(dt) && settled;
-      draw();
-      frame.current = settled ? 0 : requestAnimationFrame(tick);
-    };
-    frame.current = requestAnimationFrame(tick);
-  }, [draw]);
-
-  // Its size: a bar across the links, wider and taller when open; on a phone, the window's width as it is now.
-  useEffect(() => {
-    const sp = springs.current;
-    const barW = narrow ? Math.max(0, Math.min(viewport - 32, 420)) : BAR_W;
-    sp.w.setTarget(open && !narrow ? OPEN_W : barW);
-    sp.h.setTarget(open && !narrow ? OPEN_H : BAR_H);
-    sp.r.setTarget(open ? 28 : 14);
-    sp.s.setTarget(open ? 18 : 12);
-    animate();
-  }, [open, narrow, viewport, animate]);
-
-  useEffect(() => {
-    const fit = () => {
-      setViewport(window.innerWidth);
-      setNarrow(window.innerWidth < NARROW);
-    };
-    const scroll = () => setScrolled(window.scrollY > 40);
-    fit();
-    scroll();
-    draw();
-    const show = setTimeout(() => setReady(true), 260);
-    window.addEventListener('resize', fit);
-    window.addEventListener('scroll', scroll, {passive: true});
-    return () => {
-      window.removeEventListener('resize', fit);
-      window.removeEventListener('scroll', scroll);
-      clearTimeout(show);
-      cancelAnimationFrame(frame.current);
-      frame.current = 0;
-    };
-  }, [draw]);
-
-  const enter = () => {
-    clearTimeout(timers.current.close);
-    timers.current.open = setTimeout(() => setOpen(true), HOVER_DELAY);
-  };
-  const leave = () => {
-    clearTimeout(timers.current.open);
-    timers.current.close = setTimeout(() => setOpen(false), CLOSE_DELAY);
-  };
-  const go = (act: (s: IsleStore) => void) => {
-    setOpen(false);
-    showOnDemo(api, act);
-  };
-
+function Logo() {
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center">
-      <canvas ref={canvasRef} aria-hidden className="absolute left-1/2 top-0 -translate-x-1/2"
-        style={{width: CANVAS_W, height: CANVAS_H}} />
-      <div className="pointer-events-auto relative" onPointerEnter={e => e.pointerType !== 'touch' && enter()} onPointerLeave={leave}
-        style={{width: narrow ? 'calc(100vw - 32px)' : open ? OPEN_W : BAR_W, maxWidth: narrow ? 420 : undefined, height: open && !narrow ? OPEN_H : BAR_H}}>
-        <div className={`mx-auto flex h-[44px] items-center justify-between pl-5 pr-2 transition-[opacity,transform] duration-500 ${ready ? 'opacity-100' : '-translate-y-2 opacity-0'}`}
-          style={{width: narrow ? '100%' : BAR_W}}>
-          <a href="#" className="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.045em] text-white">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={asset('/icon.svg')} width={20} height={20} alt="" className="rounded-[5px]" />
-            Isle.
-            <span className={`transition-opacity duration-300 ${scrolled ? 'opacity-100' : 'opacity-0'}`}><MusicBars playing={playing} height={11} /></span>
-          </a>
-          {!narrow && (
-            <nav className="flex items-center gap-0.5 text-[13.5px] text-white/60">
-              {LINKS.map(l => (
-                <a key={l.href} href={l.href} className="whitespace-nowrap rounded-full px-2.5 py-1 transition-colors hover:bg-white/[.08] hover:text-white">
-                  {l.label}
+    <a href={`${HOME}#`} className="flex items-center gap-2.5 text-[18px] font-semibold tracking-[-0.045em] text-foam">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={asset('/icon.svg')} width={24} height={24} alt="" className="rounded-[5px]" />
+      Isle
+    </a>
+  );
+}
+
+/** GitHub's mark and how many stars Isle has there. */
+function Star() {
+  const stars = useStars();
+  return (
+    <a href={REPO} title="Star Isle on GitHub" className="btn btn-light !gap-2.5 !px-3 !py-2 !text-[13px]"
+      aria-label={`Star Isle on GitHub, ${stars} stars`}>
+      <GitHubMark size={17} />
+      <span className="max-[359px]:hidden">Star</span>
+      {/* Wide enough for any count, so a new one never moves the bar. */}
+      <span aria-hidden className="min-w-[calc(4ch+10px)] border-l border-abyss/25 pl-2.5 text-center">{formatStars(stars)}</span>
+    </a>
+  );
+}
+
+/** Every link, on a sheet that comes down over the page. */
+function Menu({here}: {here: string | null}) {
+  const sheet = useRef<HTMLDialogElement>(null);
+  const close = () => sheet.current!.close();
+  // Turned to its side, a phone may have room for the links again.
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 900px)');
+    wide.addEventListener('change', close);
+    return () => wide.removeEventListener('change', close);
+  }, []);
+  return (
+    <>
+      <button type="button" aria-label="Menu" aria-haspopup="dialog" onClick={() => sheet.current!.showModal()} className="btn btn-dark !h-[38px] !w-[42px] !p-0 min-[900px]:hidden">
+        <Bars />
+      </button>
+      {/* A press on the page behind it is a press on the dialog itself. */}
+      <dialog ref={sheet} aria-label="Menu" className="sheet" onClick={e => e.target === e.currentTarget && close()}>
+        <div className="max-h-[calc(100dvh-26px)] overflow-y-auto">
+          <div className="flex h-16 items-center justify-between px-[clamp(18px,4vw,40px)]">
+            <Logo />
+            <div className="flex items-center gap-2">
+              <Star />
+              <button type="button" aria-label="Close" onClick={close} className="btn btn-dark !h-[38px] !w-[42px] !p-0"><Icon name="isle-close-symbolic" size={13} /></button>
+            </div>
+          </div>
+          <ul className="grid px-[clamp(18px,4vw,40px)] pt-2 sm:grid-cols-2 sm:gap-x-10">
+            {LINKS.map((l, i) => (
+              <li key={l.key} className="border-t border-line">
+                <a href={l.href} onClick={close} aria-current={here === l.key ? 'true' : undefined}
+                  className="flex items-baseline gap-4 py-3.5 text-[24px] font-semibold tracking-[-0.035em] text-foam aria-[current]:text-lamp">
+                  <span aria-hidden className="font-mono text-[12px] font-medium tracking-normal text-faint">0{i + 1}</span> {l.label}
                 </a>
-              ))}
-            </nav>
-          )}
-          <div className="flex items-center gap-1.5">
-            <a href={SUPPORT} aria-label="Buy me a coffee" title="Buy me a coffee"
-              className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-white/[.08] text-white/80 transition-colors hover:bg-white/[.16] hover:text-white">
-              <Icon name="isle-coffee-symbolic" size={15} />
-            </a>
-            {/* Star: GitHub's mark and the count in the metal pill, on dark glass, as on zickrian.dev. */}
-            <a href={REPO} title="Star Isle on GitHub"
-              aria-label={stars === null ? 'Star Isle on GitHub' : `Star Isle on GitHub, ${stars} stars`}
-              className={`inline-flex h-[32px] items-center gap-2 rounded-full bg-white/[.08] pl-3 text-[12.5px] font-semibold text-white transition-colors hairline hover:bg-white/[.14] ${stars === null ? 'pr-3' : 'pr-1'}`}>
-              <GitHubMark size={14} />
-              Star
-              {stars !== null && <span className="page-in inline-flex" aria-hidden><MetalPill text={formatStars(stars)} /></span>}
-            </a>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-2 border-t border-line px-[clamp(18px,4vw,40px)] pt-5">
+            <a href={`${HOME}#install`} onClick={close} className="btn btn-light grow">Get Isle free</a>
+            <a href={SUPPORT} className="btn btn-dark grow"><Icon name="isle-coffee-symbolic" size={15} /> Buy me a coffee</a>
           </div>
         </div>
-        {!narrow && (
-          <div className={`px-5 pt-3 transition-[opacity,transform] ${open ? 'translate-y-0 opacity-100 delay-100 duration-300' : 'pointer-events-none -translate-y-2 opacity-0 duration-150'}`}>
-            <div className="flex items-center justify-between border-t border-white/[.08] pt-3">
-              <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-white/40">Try it on the demo</span>
-              <span className="flex items-center gap-1 text-[12px] text-white/40"><Icon name="isle-chevron-down-symbolic" size={10} /> scrolls to it</span>
-            </div>
-            <div className="mt-3 grid grid-cols-6 gap-1">
-              {SHORTCUTS.map(sc => (
-                <button key={sc.label} type="button" onClick={() => go(sc.act)}
-                  className="flex flex-col items-center gap-2 rounded-[16px] py-2.5 transition-colors hover:bg-white/[.07]">
-                  <AppIcon icon={sc.icon} tint={sc.tint} size={38} />
-                  <span className="text-[12px] font-medium text-white/80">{sc.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+      </dialog>
+    </>
+  );
+}
+
+function Bars() {
+  return <svg width="18" height="15" viewBox="0 0 6 5" shapeRendering="crispEdges" fill="currentColor" aria-hidden><path d="M0 0h6v1H0zM0 2h6v1H0zM0 4h6v1H0z" /></svg>;
+}
+
+/** `here`: the page it is on, when that is one of its own links; the front page's sections light up as they are read. */
+export function Nav({here}: {here?: string}) {
+  const reading = useReading();
+  const at = here ?? reading;
+  const [mark, setMark] = useState<number | null>(null);
+  const row = useRef<HTMLUListElement>(null);
+
+  // The light stands under the middle of the link being read, wherever the type puts it.
+  useEffect(() => {
+    const place = () => {
+      const link = row.current!.children[LINKS.findIndex(l => l.key === at)] as HTMLElement | undefined;
+      setMark(was => (link ? link.offsetLeft + link.offsetWidth / 2 : was));
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(row.current!);
+    return () => ro.disconnect();
+  }, [at]);
+
+  return (
+    <header className="bar">
+      <div className="wrap bar-row relative flex h-16 items-center justify-between">
+        <span aria-hidden className="px bar-glass -z-10" />
+        <Logo />
+        <nav aria-label="Isle" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 max-[899px]:hidden">
+          <ul ref={row} className="relative flex">
+            {LINKS.map(l => (
+              <li key={l.key}><a href={l.href} aria-current={at === l.key ? (here ? 'page' : 'true') : undefined} className="pick !px-3 !py-2 !text-foam">{l.label}</a></li>
+            ))}
+          </ul>
+          <span aria-hidden className="bar-mark" style={{'--x': `${mark ?? 0}px`, opacity: at && mark !== null ? 1 : 0} as CSSProperties} />
+        </nav>
+        <div className="flex items-center gap-2">
+          <Star />
+          <Menu here={at} />
+        </div>
       </div>
     </header>
   );

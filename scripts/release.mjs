@@ -1,12 +1,13 @@
 // Writes Isle's newest release for each system to lib/release.json (read by lib/site.ts) and public/release.json
 // (served with the site, so its workflow can tell when a newer release is out). Linux and Windows each take the
 // newest release that has their own files, so a release for one system alone never moves the other's download;
-// the page's version is the newer of the two. Run before every build. Offline, or with GitHub not answering, the
-// release already in lib/release.json stays.
+// the page's version is the newer of the two. With it goes the star count, for the page to show until the visitor's
+// browser has asked GitHub itself. Run before every build. Offline, or with GitHub not answering, what is already in
+// lib/release.json stays.
 import {readFile, writeFile} from 'node:fs/promises';
 
 const REPO = 'zickrian/isle';
-const API = `https://api.github.com/repos/${REPO}/releases?per_page=30`;
+const API = `https://api.github.com/repos/${REPO}`;
 const LIB = new URL('../lib/release.json', import.meta.url);
 const PUBLIC = new URL('../public/release.json', import.meta.url);
 
@@ -36,6 +37,18 @@ const newer = (a, b) => {
   return at >= 0 && x[at] > y[at];
 };
 
+const headers = {Accept: 'application/vnd.github+json', 'User-Agent': 'isle-site-build'};
+if (process.env.GITHUB_TOKEN)
+  headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+
+async function ask(url) {
+  const response = await fetch(url, {headers, signal: AbortSignal.timeout(15000)});
+  if (!response.ok)
+    throw new Error(`GitHub answered ${response.status}`);
+  return response.json();
+}
+
+const kept = JSON.parse(await readFile(LIB, 'utf8'));
 let release;
 try {
   // ISLE_RELEASE=<version> shows that version for both systems, dated today: to preview a release not out yet.
@@ -48,13 +61,7 @@ try {
       windows: {version, date, tag, ...files('windows', version, tag)}};
     throw null;
   }
-  const headers = {Accept: 'application/vnd.github+json', 'User-Agent': 'isle-site-build'};
-  if (process.env.GITHUB_TOKEN)
-    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const response = await fetch(API, {headers, signal: AbortSignal.timeout(15000)});
-  if (!response.ok)
-    throw new Error(`GitHub answered ${response.status}`);
-  const releases = await response.json();
+  const releases = await ask(`${API}/releases?per_page=30`);
   // Out, with a version tag, as Isle's own update check takes them; GitHub lists the newest first.
   const out = (Array.isArray(releases) ? releases : []).filter(r =>
     !r.draft && !r.prerelease && /^v\d+\.\d+\.\d+$/.test(r.tag_name ?? ''));
@@ -75,10 +82,11 @@ try {
   release = {version: page.version, date: page.date, tag: page.tag, linux, windows};
 } catch (e) {
   if (!release) {
-    release = JSON.parse(await readFile(LIB, 'utf8'));
+    release = kept;
     console.warn(`release: kept ${release.version} (${e.message})`);
   }
 }
+release.stars = await ask(API).then(repo => repo.stargazers_count, () => kept.stars);
 
 const text = `${JSON.stringify(release, null, 2)}\n`;
 await writeFile(LIB, text);

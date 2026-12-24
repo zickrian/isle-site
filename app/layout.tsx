@@ -6,13 +6,13 @@ import {asset} from '@/lib/asset';
 import {SITE} from '@/lib/site';
 
 const inter = localFont({
-  src: '../public/fonts/InterVariable.ttf',
+  src: '../public/fonts/Inter.woff2',
   variable: '--font-inter',
   display: 'swap',
   weight: '100 900',
 });
 
-// Chapter numbers, times and commands; downloaded at build time and served with the site.
+// Commands, and everything set in type; downloaded at build time and served with the site.
 const mono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-jetbrains',
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#000000',
+  themeColor: '#04070d',
   width: 'device-width',
   initialScale: 1,
 };
@@ -64,7 +64,7 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
       <body className="font-sans antialiased">
         {/* Without script nothing would ever arrive into view: show it all as it is. */}
         <noscript>
-          <style>{'.reveal,.stagger>*,.before-pop{opacity:1!important}.words .w>span,.chapter .chapter-line,.chapter .chapter-notch{transform:none!important}'}</style>
+          <style>{'.words .w,.rise{opacity:1!important}'}</style>
         </noscript>
         {children}
       </body>

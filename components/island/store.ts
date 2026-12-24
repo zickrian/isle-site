@@ -5,13 +5,13 @@
 
 import {createContext, useContext} from 'react';
 import {createStore, useStore, type StoreApi} from 'zustand';
-import {CLIPS, FILES, NOTIFICATIONS, REMINDERS, TRACKS, initialEvents, type CalEvent, type Clip, type FileItem,
+import {CLIPS, FILES, NOTIFICATIONS, REMINDERS, TRACKS, type CalEvent, type Clip, type FileItem,
   type Notification, type Reminder} from './data';
 import type {ColorName, ShapeName} from '@/lib/bot';
 
 export type Presentation = 'compact' | 'peek' | 'expanded' | 'voice';
-export type Tab = 'call' | 'music' | 'notifications' | 'focus' | 'reminders' | 'shelf' | 'calendar' | 'usage';
-export const TAB_ORDER: Tab[] = ['call', 'music', 'notifications', 'focus', 'reminders', 'shelf', 'calendar', 'usage'];
+export type Tab = 'call' | 'home' | 'music' | 'notifications' | 'focus' | 'reminders' | 'shelf' | 'calendar' | 'devices' | 'usage' | 'system';
+export const TAB_ORDER: Tab[] = ['call', 'home', 'music', 'notifications', 'focus', 'reminders', 'shelf', 'calendar', 'devices', 'usage', 'system'];
 
 export type AlertKind = 'volume' | 'brightness' | 'caps' | 'charging' | 'unplugged' | 'battery-low' | 'full' | 'bluetooth' |
   'offline' | 'reminder' | 'meeting' | 'notification' | 'approval' | 'agent-done' | 'pomodoro' | 'usage' | 'recording' |
@@ -37,7 +37,15 @@ export type Voice = {
   first: boolean;
 };
 
-type Timer = {phase: 'focus' | 'break'; running: boolean; started: boolean; left: number; work: number; brk: number};
+/** `round`: the work session it is in, from 1, of `rounds` before a long break. */
+export type Timer = {phase: 'focus' | 'break'; running: boolean; started: boolean; left: number; work: number; brk: number;
+  long: number; round: number; rounds: number; autoBreaks: boolean; autoFocus: boolean};
+
+/** How long the timer's phase is, in seconds; the break after the last round is the long one. */
+const phaseLength = (t: Timer) => 60 * (t.phase === 'focus' ? t.work : t.round >= t.rounds ? t.long : t.brk);
+
+/** What is left of the timer's phase, for its rings: nothing is drawn before it starts. */
+export const timerShare = (t: Timer) => (t.started ? t.left / phaseLength(t) : 0);
 
 export type IsleState = {
   presentation: Presentation;
@@ -63,12 +71,20 @@ export type IsleState = {
   files: FileItem[];
   events: CalEvent[];
   usage: number;
+  /** The Shelf's half that shows. */
+  shelf: 'clipboard' | 'files';
   alert: Alert | null;
   voice: Voice;
   bot: {shape: ShapeName; color: ColorName};
+  /** The time it shows, as the page's story tells it; null for the visitor's own. */
+  clock: string | null;
+  /** Nothing is going on: closed, it is only a clock. */
+  quiet: boolean;
+  /** On a narrow screen: the open pages are laid out narrower, so they need less shrinking. */
+  narrow: boolean;
   /** Held open (story demos): hovering away does not close it. */
   locked: boolean;
-  /** The pointer is on an alert: it stays until the pointer leaves. */
+  /** The pointer is on the island: an alert stays, and a story waits, until it leaves. */
   hold: boolean;
   /** The AI the assistant works with. */
   engine: Engine;
@@ -101,6 +117,8 @@ type Actions = {
   runCard: () => void;
   denyCard: () => void;
   closeVoice: () => void;
+  /** Back to closed, with whatever was going on dropped. */
+  rest: () => void;
 };
 
 export type IsleStore = IsleState & Actions;
@@ -129,7 +147,7 @@ export function createIsleStore(init: IsleInit = {}) {
 
   return createStore<IsleStore>()((set, get) => ({
     presentation: 'compact',
-    tab: 'music',
+    tab: 'home',
     tabDir: 0,
     musicMode: 'player',
     track: 0,
@@ -139,7 +157,8 @@ export function createIsleStore(init: IsleInit = {}) {
     volume: 0.64,
     muted: false,
     output: 0,
-    timer: {phase: 'focus', running: false, started: false, left: 25 * 60, work: 25, brk: 5},
+    timer: {phase: 'focus', running: false, started: false, left: 25 * 60, work: 25, brk: 5, long: 15, round: 1, rounds: 4,
+      autoBreaks: true, autoFocus: false},
     call: null,
     recording: null,
     privacy: {camera: false, mic: false, screen: false},
@@ -149,11 +168,15 @@ export function createIsleStore(init: IsleInit = {}) {
     notifications: NOTIFICATIONS,
     clips: CLIPS,
     files: FILES,
-    events: initialEvents(),
+    events: [],
     usage: 0,
+    shelf: 'clipboard',
     alert: null,
     voice: freshVoice(),
     bot: {shape: 'circle', color: 'cloud'},
+    clock: null,
+    quiet: false,
+    narrow: false,
     locked: false,
     hold: false,
     engine: 'Claude Code',
@@ -223,8 +246,10 @@ export function createIsleStore(init: IsleInit = {}) {
         set({timer: {...t, left: t.left - 1}});
         return;
       }
-      const phase = t.phase === 'focus' ? 'break' : 'focus';
-      set({timer: {...t, phase, left: (phase === 'focus' ? t.work : t.brk) * 60, running: phase === 'break'}});
+      const next: Timer = t.phase === 'focus'
+        ? {...t, phase: 'break', running: t.autoBreaks}
+        : {...t, phase: 'focus', running: t.autoFocus, round: (t.round % t.rounds) + 1};
+      set({timer: {...next, left: phaseLength(next)}});
       if (t.phase === 'focus')
         get().showAlert('pomodoro');
     },
@@ -236,7 +261,7 @@ export function createIsleStore(init: IsleInit = {}) {
 
     resetTimer: () => {
       const t = get().timer;
-      set({timer: {...t, running: false, started: false, phase: 'focus', left: t.work * 60}, dnd: false});
+      set({timer: {...t, running: false, started: false, phase: 'focus', round: 1, left: t.work * 60}, dnd: false});
     },
 
     showAlert: (kind, data = {}) => {
@@ -288,7 +313,7 @@ export function createIsleStore(init: IsleInit = {}) {
 
     endCall: () => {
       const s = get();
-      set({call: null, privacy: {...s.privacy, camera: false, mic: false}, tab: s.tab === 'call' ? 'music' : s.tab});
+      set({call: null, privacy: {...s.privacy, camera: false, mic: false}, tab: s.tab === 'call' ? 'home' : s.tab});
     },
 
     toggleRecording: () => {
@@ -356,6 +381,16 @@ export function createIsleStore(init: IsleInit = {}) {
         return;
       const reply = 'Okay, I won’t install it.';
       set({voice: {...v, cardState: 'denied', phase: 'reply', text: reply, chat: [...v.chat, {who: 'bot', text: reply}]}});
+    },
+
+    rest: () => {
+      cancelVoice();
+      if (alertTimer)
+        clearTimeout(alertTimer);
+      const s = get();
+      set({presentation: 'compact', alert: null, call: null, recording: null, locked: false, musicMode: 'player',
+        tab: s.tab === 'call' ? 'home' : s.tab, privacy: {camera: false, mic: false, screen: false},
+        timer: {...s.timer, running: false, started: false, left: s.timer.work * 60}, voice: freshVoice()});
     },
 
     closeVoice: () => {

@@ -9,7 +9,7 @@ import {Icon} from './island/widgets';
 function Chip({icon, children, onClick, on}: {icon?: ReactNode; children: ReactNode; onClick: () => void; on?: boolean}) {
   return (
     <button type="button" onClick={onClick}
-      className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors ${on ? 'bg-white text-black' : 'bg-white/[.07] text-ink-2 hover:bg-white/[.13] hover:text-white'}`}>
+      aria-pressed={on} className={`btn !gap-2 !px-3 !py-2 !text-[13px] ${on ? 'btn-light' : 'btn-dark'}`}>
       {icon}
       {children}
     </button>
@@ -46,16 +46,15 @@ export function Controls() {
       <Group label="Going on">
         <Chip on={call} icon={<Icon name="isle-phone-symbolic" size={14} />} onClick={() => (call ? s().endCall() : s().startCall())}>{call ? 'End call' : 'Start a call'}</Chip>
         <Chip on={recording} icon={<Icon name="isle-record-symbolic" size={14} />} onClick={() => s().toggleRecording()}>{recording ? 'Stop recording' : 'Record screen'}</Chip>
-        <Chip on={timer} icon={<Icon name="isle-timer-symbolic" size={14} />} onClick={() => s().startTimer()}>{timer ? 'Pause focus' : 'Start focus'}</Chip>
+        <Chip on={timer} icon={<Icon name="isle-timer-symbolic" size={14} />} onClick={() => s().startTimer()}>{timer ? 'Pause timer' : 'Start timer'}</Chip>
         <Chip on={dnd} icon={<Icon name="isle-moon" size={14} />} onClick={() => s().set({dnd: !dnd})}>Do Not Disturb</Chip>
       </Group>
       <Group label="AI">
         <Chip icon={<Icon name="isle-sparkle-symbolic" size={14} />} onClick={() => s().openVoice()}>Ask the assistant</Chip>
-        <span className="inline-flex items-center gap-1 rounded-full bg-white/[.05] p-1 hairline" role="radiogroup" aria-label="The AI the assistant works with">
-          <span className="pl-2 pr-1 text-[12px] text-ink-4">with</span>
+        <span className="picks max-w-full flex-wrap" role="radiogroup" aria-label="The AI the assistant works with">
           {ENGINES.map(e => (
             <button key={e} type="button" role="radio" aria-checked={engine === e} onClick={() => s().set({engine: e})}
-              className={`rounded-full px-2.5 py-1 text-[12px] font-semibold transition-colors ${engine === e ? 'bg-white text-black' : 'text-ink-3 hover:text-white'}`}>{e}</button>
+              className="pick !px-2.5 !py-1">{e}</button>
           ))}
         </span>
         <Chip icon={<Icon name="isle-claude" size={14} />} onClick={alert('approval', {project: 'shop', agent: 'Claude Code', command: 'git push origin main'})}>Claude Code asks</Chip>
@@ -68,7 +67,7 @@ export function Controls() {
 function Group({label, children}: {label: string; children: ReactNode}) {
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-      <span className="w-24 shrink-0 text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-4">{label}</span>
+      <span className="w-24 shrink-0 font-mono text-[13px] font-medium text-faint">{label}</span>
       <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   );

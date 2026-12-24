@@ -1,225 +1,408 @@
 'use client';
 
-// Shelf (pages/shelf.js, clips.js, files.js): clipboard history, and a tray for files.
-
-import {AnimatePresence, motion} from 'motion/react';
-import {useRef, useState} from 'react';
-import type {Clip} from '../data';
+import {AnimatePresence} from 'motion/react';
+import * as m from 'motion/react-m';
+import {useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode} from 'react';
+import {AppTile, appName} from '../AppTile';
+import type {Clip, FileItem} from '../data';
+import {Scroller, useGlide} from '../Scroller';
 import {useIsle, useIsleApi} from '../store';
 import {Icon} from '../widgets';
 
+const CAPACITY = 6;
 const FILTERS = [
-  {kind: 'text', icon: 'isle-text'}, {kind: 'link', icon: 'isle-link'}, {kind: 'image', icon: 'isle-image'}, {kind: 'file', icon: 'isle-file'},
+  {kind: 'text', icon: 'isle-text', name: 'text'}, {kind: 'link', icon: 'isle-link', name: 'links'},
+  {kind: 'image', icon: 'isle-image', name: 'images'}, {kind: 'file', icon: 'isle-file', name: 'files'},
 ] as const;
+type Kind = Clip['kind'];
+
+/** Something shown for a moment, then gone; a new one starts its time again. */
+function useMoment<T>(ms: number) {
+  const [value, setValue] = useState<T | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const show = (next: T | null) => {
+    clearTimeout(timer.current);
+    setValue(next);
+    if (next !== null)
+      timer.current = setTimeout(() => setValue(null), ms);
+  };
+  return [value, show] as const;
+}
+
+/** Puts a picture on the clipboard, as the PNG browsers take. */
+async function copyPicture(src: string) {
+  const png = (async () => {
+    const picture = new Image();
+    picture.src = src;
+    await picture.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = picture.naturalWidth;
+    canvas.height = picture.naturalHeight;
+    canvas.getContext('2d')!.drawImage(picture, 0, 0);
+    return new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('no picture'))), 'image/png'));
+  })();
+  return navigator.clipboard.write([new ClipboardItem({'image/png': png})]);
+}
+
+const heldFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files');
 
 export function ShelfPage() {
-  const [segment, setSegment] = useState<'clipboard' | 'files'>('clipboard');
-  const [filter, setFilter] = useState<string | null>(null);
-  const [search, setSearch] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState(false);
   const api = useIsleApi();
+  const half = useIsle(s => s.shelf);
   const files = useIsle(s => s.files);
+  const narrow = useIsle(s => s.narrow);
+  const [filter, setFilter] = useState<Kind | null>(null);
+  const [search, setSearch] = useState<string | null>(null);
+  const [chosen, setChosen] = useState(0);
+  const [confirming, confirm] = useMoment<true>(3000);
+  const [note, say] = useMoment<string>(4000);
+  /** Files being dragged over the page: how many, and whether right over the tray. */
+  const [drag, setDrag] = useState<{count: number; over: boolean} | null>(null);
+  const clips = useIsle(s => s.clips);
+  const [flash, setFlash] = useMoment<{id: number; icon: string; text: string}>(1020);
+
+  const words = (search ?? '').trim().toLowerCase();
+  const matching = [...clips.filter(c => c.pinned), ...clips.filter(c => !c.pinned)]
+    .filter(c => (!filter || c.kind === filter) && (!words || textOf(c).toLowerCase().includes(words)));
+
+  const room = CAPACITY - files.length;
+  const refused = drag && drag.count > room;
+  const add = (list: File[]) => {
+    const added: FileItem[] = list.map((f, i) => ({id: Date.now() + i, name: f.name, thumb: f.type.startsWith('image/') ? URL.createObjectURL(f) : undefined}));
+    if (!added.length)
+      return;
+    if (added.length > room) {
+      say(room ? `Only ${room} more fit` : 'Full · remove a file first');
+      return;
+    }
+    api.getState().set({files: [...added, ...api.getState().files]});
+    say(narrow ? 'Added' : 'Added · click to copy, or drag it into any app');
+  };
+
+  const copy = (clip: Clip) => {
+    setFlash({id: clip.id, icon: 'isle-check-symbolic', text: 'Copied'});
+    // A page without the clipboard's permission still shows how it looks.
+    (clip.kind === 'image' ? copyPicture(clip.src) : navigator.clipboard?.writeText(textOf(clip)))?.catch(() => {});
+  };
+  const onSearchKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      setSearch(null);
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setChosen(i => Math.max(0, Math.min(matching.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1))));
+    } else if (e.key === 'Enter' && matching[chosen]) {
+      copy(matching[chosen]);
+    }
+  };
+
+  let hint = '';
+  if (drag)
+    hint = refused ? (room ? `Only ${room} more fit` : 'Full · remove a file first') : drag.over ? 'Release to add it' : 'Drop to keep it on the shelf';
+  else if (note)
+    hint = note;
+  else if (files.length === CAPACITY)
+    hint = narrow ? '6 of 6 · full' : 'Full · remove a file to add another';
+  else if (files.length)
+    hint = `${files.length} of ${CAPACITY} · click to copy${narrow ? '' : ', or drag into any app'}`;
+
   return (
-    <div style={{display: 'flex', flexDirection: 'column', gap: 8, height: 144}}>
-      <div style={{display: 'flex', alignItems: 'center', gap: 8, height: 30}}>
-        <div className="isle-segmented">
-          {(['clipboard', 'files'] as const).map(seg => (
-            <button key={seg} type="button" className={`isle-segment ${segment === seg ? 'on' : ''}`} onClick={e => { e.stopPropagation(); setSegment(seg); }}>
-              {seg === 'clipboard' ? 'Clipboard' : 'Files'}
+    <div style={{display: 'flex', flexDirection: 'column', gap: 8, height: 144}} onClick={e => e.stopPropagation()}
+      onDragOver={e => {
+        if (!heldFiles(e))
+          return;
+        e.preventDefault();
+        const over = !!(e.target as Element).closest('.isle-shelf-files');
+        const count = e.dataTransfer.items.length;
+        if (half !== 'files')
+          api.getState().set({shelf: 'files'});
+        if (!drag || drag.over !== over || drag.count !== count)
+          setDrag({count, over});
+      }}
+      onDragLeave={e => !e.currentTarget.contains(e.relatedTarget as Node | null) && setDrag(null)}
+      onDrop={e => {
+        if (!heldFiles(e))
+          return;
+        e.preventDefault();
+        setDrag(null);
+        add(Array.from(e.dataTransfer.files));
+      }}>
+      <div style={{display: 'flex', alignItems: 'center', gap: 8, height: 29, flex: 'none'}}>
+        <div className="isle-segmented" role="group" aria-label="Shelf">
+          {(['clipboard', 'files'] as const).map(name => (
+            <button key={name} type="button" aria-pressed={half === name} className={`isle-segment ${half === name ? 'on' : ''}`} onClick={() => api.getState().set({shelf: name})}>
+              {name === 'clipboard' ? 'Clipboard' : 'Files'}
             </button>
           ))}
         </div>
-        {segment === 'clipboard' ? (
+        {half === 'clipboard' ? (
           <>
-            <div className="isle-segmented">
+            <div className={`isle-segmented isle-segmented-icons ${filter ? 'chosen' : ''}`} role="group" aria-label="Show only">
               {FILTERS.map(f => (
-                <button key={f.kind} type="button" aria-label={f.kind} className={`isle-segment ${filter === f.kind ? 'on' : ''}`} style={{padding: '4px 6px'}}
-                  onClick={e => { e.stopPropagation(); setFilter(filter === f.kind ? null : f.kind); }}>
-                  <Icon name={f.icon} size={13} style={{opacity: filter && filter !== f.kind ? 130 / 255 : 1}} />
+                <button key={f.kind} type="button" aria-label={`Only ${f.name}`} title={`Only ${f.name}`} aria-pressed={filter === f.kind} className={`isle-segment ${filter === f.kind ? 'on' : ''}`}
+                  onClick={() => setFilter(filter === f.kind ? null : f.kind)}>
+                  <Icon name={f.icon} size={13} />
                 </button>
               ))}
             </div>
-            <span style={{flex: 1}} />
             {search === null ? (
-              <button type="button" aria-label="Search" className="isle-btn isle-btn-round" style={{padding: 7}} onClick={e => { e.stopPropagation(); setSearch(''); }}>
-                <Icon name="isle-search" size={13} />
-              </button>
+              <>
+                <span style={{flex: 1}} />
+                <RoundButton icon="isle-search" size={13} label="Search the clipboard history" onClick={() => { setChosen(0); setSearch(''); }} />
+              </>
             ) : (
-              <label className="isle-shelf-field" onClick={e => e.stopPropagation()}>
-                <Icon name="isle-search" size={12} style={{opacity: 0.5}} />
-                <input autoFocus value={search} onChange={e => setSearch(e.target.value)} onBlur={() => !search && setSearch(null)} placeholder="Search" />
+              <label className="isle-shelf-field">
+                <Icon name="isle-search" size={12} />
+                <input autoFocus value={search} onChange={e => { setSearch(e.target.value); setChosen(0); }} onKeyDown={onSearchKey}
+                  onBlur={() => !search && setSearch(null)} placeholder="Search" aria-label="Search the clipboard history" />
               </label>
             )}
-            {confirm ? (
-              <button type="button" className="isle-pill isle-pill-small" style={{padding: '5px 12px'}}
-                onClick={e => { e.stopPropagation(); api.getState().set({clips: api.getState().clips.filter(c => c.pinned)}); setConfirm(false); }}>Clear all</button>
+            {confirming ? (
+              <button type="button" className="isle-pill isle-pill-small" style={{padding: '5px 12px', lineHeight: '15px'}}
+                onClick={() => { api.getState().set({clips: clips.filter(c => c.pinned)}); confirm(null); }}>Clear all</button>
             ) : (
-              <button type="button" aria-label="Clear history" className="isle-btn isle-btn-round" style={{padding: 7}}
-                onClick={e => { e.stopPropagation(); setConfirm(true); setTimeout(() => setConfirm(false), 3000); }}>
-                <Icon name="isle-trash" size={14} />
-              </button>
+              <RoundButton icon="isle-trash" size={14} label="Clear the clipboard history" onClick={() => confirm(true)} last />
             )}
           </>
         ) : (
           <>
-            <span style={{flex: 1}} />
-            <span style={{fontSize: 12, color: 'rgba(255,255,255,.55)'}}>{files.length ? 'Drag into any app, or click to copy' : ''}</span>
+            <span role="status" className={`isle-shelf-hint isle-ellipsis ${drag || note ? 'active' : ''}`}>{hint}</span>
+            <button type="button" className="isle-pill isle-pill-small" style={{padding: '5px 12px 5px 10px', gap: 5, lineHeight: '15px'}} aria-label="Share the Shelf with your phone"
+              onClick={() => say(narrow ? 'On your desktop: a code to scan' : 'On your desktop, this shows a code for your phone to scan')}>
+              <Icon name="isle-smartphone-symbolic" size={13} /> Phone
+            </button>
           </>
         )}
       </div>
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={segment} initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} transition={{duration: 0.15}} style={{flex: 1, minHeight: 0}}>
-          {segment === 'clipboard' ? <Clips filter={filter} search={search ?? ''} /> : <Files />}
-        </motion.div>
+        <m.div key={half} initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} transition={{duration: 0.1}} style={{height: 107}}>
+          {half === 'clipboard'
+            ? <Clips clips={matching} chosen={search === null ? -1 : chosen} filtered={!!filter || !!words} flash={flash} onFlash={setFlash} onCopy={copy} />
+            : <Files drag={drag} refused={!!refused} onAdd={add} />}
+        </m.div>
       </AnimatePresence>
     </div>
   );
 }
 
-function Clips({filter, search}: {filter: string | null; search: string}) {
-  const api = useIsleApi();
-  const clips = useIsle(s => s.clips);
-  const [flash, setFlash] = useState<{id: number; label: string} | null>(null);
-  const shown = clips.filter(c => (!filter || c.kind === filter) && (!search || JSON.stringify(c).toLowerCase().includes(search.toLowerCase())));
-  const show = (id: number, label: string) => {
-    setFlash({id, label});
-    setTimeout(() => setFlash(f => (f?.id === id ? null : f)), 1020);
-  };
-  if (!shown.length)
-    return (
-      <div className="isle-empty" style={{height: '100%', justifyContent: 'center'}}>
-        <Icon name="isle-clipboard" size={24} style={{color: 'rgba(255,255,255,.35)'}} />
-        <span className="isle-empty-title">Nothing copied yet</span>
-        <span className="isle-empty-hint">Text, links, images and files you copy show up here</span>
-      </div>
-    );
+function RoundButton({icon, size, label, onClick, last}: {icon: string; size: number; label: string; onClick: () => void; last?: boolean}) {
   return (
-    <div className="isle-fade-x" style={{display: 'flex', gap: 8, overflowX: 'auto', height: 100, scrollbarWidth: 'none'}}>
-      <AnimatePresence initial={false}>
-        {shown.map(c => (
-          <motion.div key={c.id} layout exit={{opacity: 0, scale: 0.9}} transition={{duration: 0.15}}
-            className="isle-clip group" onClick={e => {
-              e.stopPropagation();
-              if (c.kind === 'text')
-                navigator.clipboard?.writeText(c.text).catch(() => {});
-              show(c.id, 'Copied');
-            }}>
-            <ClipBody clip={c} />
-            <div className={`isle-clip-head ${c.kind === 'image' ? 'on-image' : ''}`}>
-              {c.pinned && <Icon name="isle-pin-fill" size={11} />}
-              <span>{c.age}</span>
-            </div>
-            <div className="isle-clip-actions opacity-0 group-hover:opacity-100">
-              <button type="button" aria-label="Pin" onClick={e => {
-                e.stopPropagation();
-                api.getState().set({clips: api.getState().clips.map(x => x.id === c.id ? {...x, pinned: !x.pinned} : x)});
-                show(c.id, c.pinned ? 'Unpinned' : 'Pinned');
-              }}><Icon name={c.pinned ? 'isle-pin-fill' : 'isle-pin'} size={11} /></button>
-              <button type="button" aria-label="Remove" onClick={e => {
-                e.stopPropagation();
-                api.getState().set({clips: api.getState().clips.filter(x => x.id !== c.id)});
-              }}><Icon name="isle-close-symbolic" size={11} /></button>
-            </div>
-            <AnimatePresence>
-              {flash?.id === c.id && (
-                <motion.div className="isle-clip-flash" initial={{opacity: 0}} animate={{opacity: 1, transition: {duration: 0.12}}} exit={{opacity: 0, transition: {duration: 0.2}}}>
-                  <Icon name={flash.label === 'Copied' ? 'isle-check-symbolic' : 'isle-pin-fill'} size={18} />
-                  <span style={{fontSize: 12, fontWeight: 700}}>{flash.label}</span>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.div>
-        ))}
-      </AnimatePresence>
-    </div>
+    <button type="button" aria-label={label} title={label} className={`isle-btn isle-btn-round isle-btn-small ${last ? 'isle-under-gear' : ''}`} onClick={onClick}>
+      <Icon name={icon} size={size} />
+    </button>
+  );
+}
+
+function Empty({icon, title, hint}: {icon: string; title: string; hint: ReactNode}) {
+  return (
+    <span className="isle-empty" style={{height: '100%', justifyContent: 'center'}}>
+      <Icon name={icon} size={24} className="isle-icon-empty" />
+      <span className="isle-empty-title">{title}</span>
+      <span className="isle-empty-hint">{hint}</span>
+    </span>
+  );
+}
+
+/** What a clip holds, in words. */
+function textOf(clip: Clip) {
+  switch (clip.kind) {
+  case 'text':
+    return clip.text;
+  case 'link':
+    return `https://${clip.url}`;
+  case 'image':
+    return clip.size;
+  case 'file':
+    return clip.name;
+  }
+}
+
+type Flash = {id: number; icon: string; text: string};
+
+function Clips({clips, chosen, filtered, flash, onFlash, onCopy}: {
+  clips: Clip[]; chosen: number; filtered: boolean; flash: Flash | null; onFlash: (f: Flash) => void; onCopy: (clip: Clip) => void;
+}) {
+  const api = useIsleApi();
+  const row = useRef<HTMLUListElement>(null);
+  useGlide(row, clips.map(c => c.id).join());
+  useEffect(() => {
+    if (chosen >= 0)
+      (row.current?.children[chosen] as HTMLElement | undefined)?.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'smooth'});
+  }, [chosen]);
+
+  const change = (id: number, to: (clip: Clip) => Clip | null) =>
+    api.getState().set({clips: api.getState().clips.flatMap(c => (c.id === id ? to(c) ?? [] : c))});
+  const toShelf = (clip: Clip) => {
+    const {files} = api.getState();
+    const file = clip.kind === 'image' ? {id: Date.now(), name: 'Clipboard image.png', thumb: clip.src} : {id: Date.now(), name: textOf(clip)};
+    const there = clip.kind === 'file' && files.some(f => f.name === file.name);
+    if (!there && files.length >= CAPACITY) {
+      onFlash({id: clip.id, icon: 'isle-shelf', text: 'Files is full'});
+      return;
+    }
+    if (!there)
+      api.getState().set({files: [file, ...files]});
+    onFlash({id: clip.id, icon: 'isle-shelf', text: 'Added to Files'});
+  };
+  const toReminders = (clip: Clip) => {
+    api.getState().set({reminders: [...api.getState().reminders, {id: Date.now(), text: textOf(clip), done: false}]});
+    onFlash({id: clip.id, icon: 'isle-tasks', text: 'Added to Reminders'});
+  };
+
+  if (!clips.length)
+    return filtered
+      ? <Empty icon="isle-search" title="Nothing found" hint="Try other words or another filter" />
+      : <Empty icon="isle-clipboard" title="Nothing copied yet" hint="Text, links, images and files you copy show up here" />;
+  return (
+    <Scroller axis="x" fade={18} style={{height: 107}}>
+      <ul ref={row} className="isle-clips" aria-label="Copied">
+        <AnimatePresence initial={false} mode="popLayout">
+          {clips.map((c, i) => (
+            <m.li key={c.id} exit={{opacity: 0, scale: 0.9}} transition={{duration: 0.15}} className={`isle-clip isle-clip-${c.kind} ${i === chosen ? 'chosen' : ''}`}>
+              <button type="button" className="isle-clip-hit" aria-label={`Copy ${c.kind === 'image' ? 'the picture' : textOf(c)}`} onClick={() => onCopy(c)} />
+              <ClipBody clip={c} />
+              <span className="isle-clip-head">
+                {c.pinned && <Icon name="isle-pin-fill" size={11} />}
+                <AppTile app={c.app} size={14} />
+                {c.kind !== 'image' && <span className="isle-clip-app isle-ellipsis">{appName(c.app)}</span>}
+                <span className="isle-clip-age">{c.age}</span>
+              </span>
+              <span className="isle-clip-actions">
+                <button type="button" aria-label={c.pinned ? 'Unpin' : 'Pin'} title={c.pinned ? 'Unpin' : 'Pin'} onClick={() => {
+                  change(c.id, clip => ({...clip, pinned: !clip.pinned}));
+                  if (!c.pinned)
+                    onFlash({id: c.id, icon: 'isle-pin-fill', text: 'Pinned'});
+                }}><Icon name={c.pinned ? 'isle-pin-fill' : 'isle-pin'} size={11} /></button>
+                {c.kind === 'image' || c.kind === 'file'
+                  ? <button type="button" aria-label="Add to the Files tab" title="Add to the Files tab" onClick={() => toShelf(c)}><Icon name="isle-shelf" size={11} /></button>
+                  : <button type="button" aria-label="Add to Reminders" title="Add to Reminders" onClick={() => toReminders(c)}><Icon name="isle-tasks" size={11} /></button>}
+                <button type="button" aria-label="Remove" title="Remove" onClick={() => change(c.id, () => null)}><Icon name="isle-close-symbolic" size={11} /></button>
+              </span>
+              <AnimatePresence>
+                {flash?.id === c.id && (
+                  <m.span role="status" className="isle-clip-flash" initial={{opacity: 0}} animate={{opacity: 1, transition: {duration: 0.12}}} exit={{opacity: 0, transition: {duration: 0.2}}}>
+                    <Icon name={flash.icon} size={18} />{flash.text}
+                  </m.span>
+                )}
+              </AnimatePresence>
+            </m.li>
+          ))}
+        </AnimatePresence>
+      </ul>
+    </Scroller>
   );
 }
 
 function ClipBody({clip}: {clip: Clip}) {
   switch (clip.kind) {
   case 'text':
-    return <div className="isle-clip-body"><span className="isle-clamp-4" style={{fontSize: 12, fontFamily: clip.code ? 'var(--mono)' : undefined}}>{clip.text}</span></div>;
+    return <span className="isle-clip-body"><span className={`isle-clamp-4 ${clip.code ? 'isle-clip-code' : ''}`}>{clip.text}</span></span>;
   case 'link':
-    return <div className="isle-clip-body"><span style={{fontSize: 13, fontWeight: 700}}>{clip.host}</span><span className="isle-clamp-2" style={{fontSize: 12, color: 'rgba(255,255,255,.55)'}}>{clip.url}</span></div>;
+    return <span className="isle-clip-body"><span className="isle-clip-host isle-ellipsis">{clip.host}</span><span className="isle-clamp-2 isle-dim">{clip.url.split('/').flatMap((part, i) => (i ? ['/', <wbr key={i} />, part] : part))}</span></span>;
   case 'image':
     return (
       <>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={clip.src} alt="Copied image" style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: 10}} />
+        <img src={clip.src} alt="" draggable={false} className="isle-clip-picture" />
         <span className="isle-clip-size">{clip.size}</span>
       </>
     );
   case 'file':
-    return (
-      <div className="isle-clip-body">
-        <FileGlyph name={clip.name} size={28} />
-        <span className="isle-ellipsis" style={{fontSize: 12, fontWeight: 600, paddingTop: 4}}>{clip.name}</span>
-      </div>
-    );
+    return <span className="isle-clip-body"><FileGlyph name={clip.name} size={28} /><span className="isle-clip-file isle-ellipsis">{clip.name}</span></span>;
   }
 }
 
+/** A page with its corner folded, tinted by what kind of file it is. */
 export function FileGlyph({name, size = 28}: {name: string; size?: number}) {
-  const ext = name.split('.').pop()?.toLowerCase();
-  const color = ext === 'pdf' ? '#ff453a' : ext === 'txt' ? '#8e8e93' : '#0a84ff';
+  const ext = name.split('.').pop()?.toLowerCase() ?? '';
+  const [top, bottom] = ext === 'pdf' ? ['#ff8a80', '#f0443a'] : /^(md|txt)$/.test(ext) ? ['#7fe0ae', '#6aa8ff'] : ['#8ec5ff', '#3f87f5'];
+  const id = `isle-file-${ext}`;
   return (
-    <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden>
-      <path d="M7 3h10l6 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#f2f2f7" />
-      <path d="M17 3v4a2 2 0 0 0 2 2h4z" fill="#d1d1d6" />
-      <rect x="8" y="16" width="12" height="5" rx="1.5" fill={color} />
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden style={{flex: 'none'}}>
+      <linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop stopColor={top} /><stop offset="1" stopColor={bottom} /></linearGradient>
+      <path d="M12 4h17l10 10v26a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z" fill="#f7f7fa" />
+      <path d="M29 4l10 10h-7a3 3 0 0 1-3-3z" fill="#cfcfd8" />
+      <path d="M13 14h11M13 19h17" stroke="#c6c6d0" strokeWidth="2" strokeLinecap="round" />
+      <rect x="13" y="24" width="21" height="14" rx="3" fill={`url(#${id})`} />
     </svg>
   );
 }
 
-function Files() {
+function Files({drag, refused, onAdd}: {drag: {over: boolean} | null; refused: boolean; onAdd: (list: File[]) => void}) {
   const api = useIsleApi();
   const files = useIsle(s => s.files);
-  const [over, setOver] = useState(false);
-  const [copied, setCopied] = useState<number | null>(null);
+  const [copied, setCopied] = useMoment<number>(1100);
   const input = useRef<HTMLInputElement>(null);
-  const addFiles = (list: FileList | null) => {
-    if (!list)
-      return;
-    const added = Array.from(list).slice(0, 6).map((f, i) => ({
-      id: Date.now() + i, name: f.name, thumb: f.type.startsWith('image/') ? URL.createObjectURL(f) : undefined,
-    }));
-    api.getState().set({files: [...api.getState().files, ...added].slice(-6)});
+  const row = useRef<HTMLUListElement>(null);
+  useGlide(row, files.map(f => f.id).join());
+
+  const remove = (file: FileItem) => {
+    if (file.thumb?.startsWith('blob:'))
+      URL.revokeObjectURL(file.thumb);
+    api.getState().set({files: api.getState().files.filter(f => f.id !== file.id)});
   };
+  const copy = (file: FileItem) => {
+    setCopied(file.id);
+    (file.thumb ? copyPicture(file.thumb) : navigator.clipboard?.writeText(file.name))?.catch(() => {});
+  };
+  // Dragged out, a picture lands as a file where the browser can do that, and as its link elsewhere.
+  const lift = (e: DragEvent, file: FileItem) => {
+    if (!file.thumb) {
+      e.dataTransfer.setData('text/plain', file.name);
+      return;
+    }
+    const url = new URL(file.thumb, location.href).href;
+    // The demo's own pictures are WebP, whatever they are called.
+    const dropped = file.thumb.startsWith('blob:');
+    e.dataTransfer.setData('DownloadURL', dropped ? `application/octet-stream:${file.name}:${url}` : `image/webp:${file.name.replace(/\.\w+$/, '.webp')}:${url}`);
+    e.dataTransfer.setData('text/uri-list', url);
+    const picture = e.currentTarget.querySelector('img')!;
+    e.dataTransfer.setDragImage(picture, 26, 26);
+  };
+
   return (
-    <div onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
-      onDrop={e => { e.preventDefault(); setOver(false); addFiles(e.dataTransfer.files); }}
-      className={`isle-dropzone ${over ? 'over' : ''} ${files.length ? 'has' : ''}`} style={{height: 100}}>
+    <div className="isle-shelf-files">
+      <svg className={`isle-zone ${drag || !files.length ? 'shown' : ''} ${drag ? (drag.over ? 'over' : 'near') : ''} ${refused ? 'refused' : ''}`} aria-hidden>
+        <rect x="0.5" y="0.5" rx="15.5" style={{width: 'calc(100% - 1px)', height: 'calc(100% - 1px)'}} />
+      </svg>
+      <span className="isle-zone-light" />
       {files.length === 0 ? (
-        <button type="button" className="isle-empty" style={{height: '100%', width: '100%', justifyContent: 'center'}} onClick={e => { e.stopPropagation(); input.current?.click(); }}>
-          <Icon name="isle-shelf" size={24} style={{color: 'rgba(255,255,255,.35)'}} />
-          <span className="isle-empty-title">Drop files here</span>
-          <span className="isle-empty-hint">Then drag them into any app, or click to copy</span>
+        <button type="button" aria-label="Add files to the shelf" style={{position: 'relative', width: '100%', height: '100%', borderRadius: 16}} onClick={() => input.current?.click()}>
+          <Empty icon="isle-shelf" title={drag ? (drag.over ? 'Release to add it' : 'Drop to add it') : 'No files on the shelf'}
+            hint={drag ? 'Then drag it into any app, or click to copy it' : 'Drop files here, then drag them into any app'} />
         </button>
       ) : (
-        <div style={{display: 'flex', gap: 6, height: '100%', alignItems: 'flex-start'}}>
-          {files.map(f => (
-            <div key={f.id} className="isle-shelf-tile group" draggable onClick={e => { e.stopPropagation(); setCopied(f.id); setTimeout(() => setCopied(null), 1300); }}>
-              <div style={{width: 84, height: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative'}}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {f.thumb ? <img src={f.thumb} alt="" style={{width: 52, height: 52, borderRadius: 12, objectFit: 'cover', background: '#2c2c2e'}} /> : <FileGlyph name={f.name} size={46} />}
-                {copied === f.id && <span className="isle-tile-copied"><Icon name="isle-check-symbolic" size={18} /></span>}
-                <button type="button" aria-label="Remove" className="isle-tile-remove opacity-0 group-hover:opacity-100"
-                  onClick={e => { e.stopPropagation(); api.getState().set({files: api.getState().files.filter(x => x.id !== f.id)}); }}>
-                  <Icon name="isle-close-symbolic" size={10} />
-                </button>
-              </div>
-              <span className="isle-tile-name">{f.name}</span>
-            </div>
-          ))}
-          {files.length < 6 && (
-            <button type="button" aria-label="Add files" className="isle-shelf-tile" style={{color: 'rgba(255,255,255,.4)'}} onClick={e => { e.stopPropagation(); input.current?.click(); }}>
-              <div style={{width: 84, height: 58, display: 'flex', alignItems: 'center', justifyContent: 'center'}}><Icon name="isle-plus-symbolic" size={18} /></div>
-              <span className="isle-tile-name">Add</span>
-            </button>
-          )}
-        </div>
+        <Scroller axis="x" fade={18}>
+          <ul ref={row} className="isle-tiles" style={{width: 'max-content'}} aria-label="Files">
+            <AnimatePresence initial={false} mode="popLayout">
+              {files.map(f => (
+                <m.li key={f.id} initial={{opacity: 0, scale: 0.8}} animate={{opacity: 1, scale: 1}} exit={{opacity: 0, scale: 0.8}} transition={{duration: 0.18}} className="isle-shelf-tile">
+                  <button type="button" className="isle-tile-copy" aria-label={`Copy ${f.name}`} title={f.name} draggable onDragStart={e => lift(e, f)} onClick={() => copy(f)}>
+                    <span className="isle-tile-frame">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {f.thumb ? <img src={f.thumb} alt="" draggable={false} /> : <FileGlyph name={f.name} size={50} />}
+                      <AnimatePresence>
+                        {copied === f.id && (
+                          <m.span className="isle-tile-copied" initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} transition={{duration: 0.12}}><Icon name="isle-check-symbolic" size={18} /></m.span>
+                        )}
+                      </AnimatePresence>
+                    </span>
+                    <span className="isle-tile-name"><span className="isle-clamp-2">{splitName(f.name)}</span></span>
+                  </button>
+                  <button type="button" aria-label={`Remove ${f.name} from the shelf`} className="isle-tile-remove" onClick={() => remove(f)}><Icon name="isle-close-symbolic" size={10} /></button>
+                </m.li>
+              ))}
+            </AnimatePresence>
+          </ul>
+        </Scroller>
       )}
-      <input ref={input} type="file" multiple hidden onChange={e => addFiles(e.target.files)} />
+      <input ref={input} type="file" multiple hidden onChange={e => { onAdd(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
     </div>
   );
+}
+
+/** A long name keeps its extension in sight: "Quarterly report fo….pdf". */
+function splitName(name: string) {
+  return name.length <= 24 ? name : `${name.slice(0, 14).trimEnd()}…${name.slice(-8)}`;
 }

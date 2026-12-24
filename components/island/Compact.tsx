@@ -4,7 +4,7 @@
 
 import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {TRACKS} from './data';
-import {useIsle} from './store';
+import {timerShare, useIsle} from './store';
 import {BotCanvas} from './BotCanvas';
 import {Icon, MusicBars, Ring, clock, fmt, useNow} from './widgets';
 
@@ -18,12 +18,13 @@ export function Compact() {
   const [slot, setSlot] = useState(SLOT);
 
   const timerOn = s.timer.started;
-  const activities = [s.recording && 'recording', s.call && 'call', 'music', timerOn && 'timer'].filter(Boolean) as string[];
+  const activities = [s.recording && 'recording', s.call && 'call', !s.quiet && 'music', timerOn && 'timer'].filter(Boolean) as string[];
   const primary = activities[0];
   const second = activities[1];
   const busy = s.voice.phase === 'thinking' || s.voice.cardState === 'running';
-  const timerTime = <span className="isle-compact-time" style={{color: s.timer.phase === 'break' ? '#30d158' : '#fff'}}>{fmt(s.timer.left)}</span>;
-  const timerValue = s.timer.left / ((s.timer.phase === 'focus' ? s.timer.work : s.timer.brk) * 60);
+  const timerColor = s.timer.phase === 'break' ? '#30d158' : 'var(--timer)';
+  const timerTime = <span className="isle-compact-time" style={{color: timerColor, opacity: s.timer.running ? 1 : 110 / 255}}>{fmt(s.timer.left)}</span>;
+  const timerValue = timerShare(s.timer);
 
   let left: ReactNode = null;
   if (primary === 'recording')
@@ -32,7 +33,7 @@ export function Compact() {
     left = <Icon name="isle-phone-symbolic" size={14} style={{color: '#30d158'}} />;
   else if (primary === 'music')
     // eslint-disable-next-line @next/next/no-img-element
-    left = <img src={TRACKS[s.track].cover} width={22} height={22} alt="Album cover" style={{borderRadius: 6, display: 'block'}} />;
+    left = <img src={TRACKS[s.track].cover} width={18} height={18} alt="Album cover" style={{borderRadius: 5, opacity: s.playing ? 1 : 110 / 255, display: 'block'}} />;
   else if (s.unseen && !s.dnd)
     left = <span style={{width: 6, height: 6, borderRadius: 3, background: '#fff', display: 'block'}} />;
   else if (s.dnd)
@@ -54,13 +55,13 @@ export function Compact() {
       <span className="isle-compact-time" style={{color: '#30d158'}}>{fmt((now - s.call!.startedAt) / 1000)}</span>
     </span>;
   if (timerOn && primary !== 'timer' && second !== 'timer' && activities.includes('timer'))
-    right = <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>{right}<Ring size={18} value={timerValue} color={s.timer.phase === 'break' ? '#30d158' : '#fff'} /></span>;
+    right = <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>{right}<Ring size={18} value={timerValue} color={timerColor} /></span>;
   if (s.call?.muted)
     right = <Icon name="isle-mic-off-symbolic" size={14} style={{color: '#ff453a'}} />;
   if (busy)
     right = <BotCanvas size={18} shape={s.bot.shape} color={s.bot.color} form="thinking" follow={false} />;
   if (primary === 'timer')
-    left = <Ring size={18} value={timerValue} color={s.timer.phase === 'break' ? '#30d158' : '#fff'} />;
+    left = <Ring size={18} value={timerValue} color={timerColor} />;
 
   const dots = [s.privacy.camera && 'camera', s.privacy.mic && 'microphone', s.privacy.screen && 'screen'].filter(Boolean) as string[];
   const dotsInSlot = !right && dots.length <= 2;
@@ -71,7 +72,7 @@ export function Compact() {
     right = <span style={{display: 'inline-flex', gap: 4}}>{dotNodes}</span>;
   const dotsOutside = !dotsInSlot && dots.length > 0;
 
-  let centre: ReactNode = clock(new Date(now));
+  let centre: ReactNode = s.clock ?? clock(new Date(now));
   if (primary === 'recording')
     centre = fmt((now - s.recording!.startedAt) / 1000);
   else if (primary === 'call')

@@ -2,123 +2,116 @@
 
 // Calendar (pages/calendar.js): the month beside the chosen day's events, and events added in a line.
 
-import {useState} from 'react';
-import {isoDay} from '../data';
+import {Fragment, useState} from 'react';
+import {MONTHS, Month} from '../Month';
+import {isoDay, type CalEvent} from '../data';
 import {useIsle, useIsleApi} from '../store';
-import {Icon} from '../widgets';
-
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+import {Icon, clock, useNow} from '../widgets';
 
 /** "Dinner 20:00", "Call mum 8:30 pm", "Gym": the title and, if given, its time. */
 function parse(line: string) {
   const m = line.match(/^(.*?)\s*(?:at\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\s*$/i);
-  if (!m || (!m[3] && !m[4]))
+  const minutes = Number(m?.[3] ?? 0);
+  if (!m || (!m[3] && !m[4]) || Number(m[2]) > 23 || minutes > 59)
     return {title: line.trim()};
-  let h = parseInt(m[2], 10);
-  if (m[4]?.toLowerCase() === 'pm' && h < 12)
-    h += 12;
-  if (m[4]?.toLowerCase() === 'am' && h === 12)
-    h = 0;
+  const h = m[4] ? (Number(m[2]) % 12) + (m[4].toLowerCase() === 'pm' ? 12 : 0) : Number(m[2]);
   return {title: m[1].trim() || 'Event', start: `${String(h).padStart(2, '0')}:${m[3] ?? '00'}`};
 }
+
+const minutesOf = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3));
+const span = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`);
 
 export function CalendarPage() {
   const api = useIsleApi();
   const events = useIsle(s => s.events);
-  const today = new Date();
+  const today = new Date(useNow(1000));
   const [view, setView] = useState({y: today.getFullYear(), m: today.getMonth()});
   const [chosen, setChosen] = useState(isoDay(today));
   const [draft, setDraft] = useState('');
+  const [time, setTime] = useState<string | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
 
-  const first = new Date(view.y, view.m, 1);
-  const days = new Date(view.y, view.m + 1, 0).getDate();
-  const lead = first.getDay();
-  const cells = Array.from({length: Math.ceil((lead + days) / 7) * 7}, (_, i) => {
-    const d = new Date(view.y, view.m, i - lead + 1);
-    return d;
-  });
-  const rows = cells.length / 7;
-  const rowH = Math.min(21, Math.floor(108 / rows));
-  const dayEvents = events.filter(e => e.day === chosen).sort((a, b) => (a.start ?? '').localeCompare(b.start ?? ''));
-  const chosenDate = new Date(`${chosen}T12:00:00`);
   const isToday = chosen === isoDay(today);
-  const nowHM = `${String(today.getHours()).padStart(2, '0')}:${String(today.getMinutes()).padStart(2, '0')}`;
+  const date = new Date(`${chosen}T12:00:00`);
+  const now = today.getHours() * 60 + today.getMinutes();
+  const list = events.filter(e => e.day === chosen).sort((a, b) => (a.start ?? '').localeCompare(b.start ?? ''));
+  const upcoming = isToday ? list.findIndex(e => e.start && minutesOf(e.start) > now) : -1;
 
-  const add = () => {
+  const keep = (next: CalEvent[]) => api.getState().set({events: next});
+  const clear = () => {
+    setDraft('');
+    setTime(null);
+    setEditing(null);
+  };
+  const save = () => {
     if (!draft.trim())
       return;
-    api.getState().set({events: [...events, {id: Date.now(), day: chosen, own: true, ...parse(draft)}]});
-    setDraft('');
+    const typed = time ? {title: draft.trim(), start: time} : parse(draft);
+    keep(editing === null
+      ? [...events, {id: Date.now(), day: chosen, own: true, ...typed}]
+      : events.map(e => (e.id === editing ? {...e, ...typed, end: typed.start === e.start ? e.end : undefined} : e)));
+    clear();
   };
-  const move = (by: number) => setView(v => {
-    const d = new Date(v.y, v.m + by, 1);
-    return {y: d.getFullYear(), m: d.getMonth()};
-  });
+  const move = (by: number) => {
+    const d = new Date(view.y, view.m + by, 1);
+    setView({y: d.getFullYear(), m: d.getMonth()});
+  };
+  const goToday = () => {
+    setView({y: today.getFullYear(), m: today.getMonth()});
+    setChosen(isoDay(today));
+  };
+  const nowLine = (
+    <div className="isle-cal-now" aria-hidden><span className="tnum">{clock(today)}</span><i /></div>
+  );
 
   return (
-    <div style={{display: 'flex', gap: 24, height: 144}}>
-      <div style={{width: 196, flex: 'none', display: 'flex', flexDirection: 'column', gap: 2}}>
-        <div style={{display: 'flex', alignItems: 'center', height: 20}}>
-          <button type="button" className="isle-cal-title" onClick={e => { e.stopPropagation(); setView({y: today.getFullYear(), m: today.getMonth()}); setChosen(isoDay(today)); }}>
+    <div style={{display: 'flex', gap: 24, height: 144}} onClick={e => e.stopPropagation()}>
+      <div style={{width: 196, flex: 'none'}}>
+        <div style={{display: 'flex', alignItems: 'center', height: 20, marginBottom: 2}}>
+          <button type="button" className="isle-cal-title" title="Go to today" onClick={goToday}>
             <span style={{color: '#ff453a', fontWeight: 700}}>{MONTHS[view.m].toUpperCase()}</span>
-            <span style={{color: 'rgba(255,255,255,.5)', fontWeight: 600}}>{view.y}</span>
+            <span className="isle-dim" style={{fontWeight: 600}}>{view.y}</span>
           </button>
           <span style={{flex: 1}} />
-          <button type="button" aria-label="Previous month" className="isle-cal-chev" onClick={e => { e.stopPropagation(); move(-1); }}><Icon name="isle-chevron-left-symbolic" size={11} /></button>
-          <button type="button" aria-label="Next month" className="isle-cal-chev" onClick={e => { e.stopPropagation(); move(1); }}><Icon name="isle-chevron-right-symbolic" size={11} /></button>
+          <button type="button" aria-label="Previous month" className="isle-cal-chev" onClick={() => move(-1)}><Icon name="isle-chevron-left-symbolic" size={11} /></button>
+          <button type="button" aria-label="Next month" className="isle-cal-chev" onClick={() => move(1)}><Icon name="isle-chevron-right-symbolic" size={11} /></button>
         </div>
-        <div style={{display: 'grid', gridTemplateColumns: 'repeat(7, 28px)'}}>
-          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-            <span key={i} style={{fontSize: 10, fontWeight: 600, textAlign: 'center', color: `rgba(255,255,255,${i === 0 || i === 6 ? 0.5 : 0.55})`}}>{d}</span>
-          ))}
-        </div>
-        <div style={{display: 'grid', gridTemplateColumns: 'repeat(7, 28px)', gridAutoRows: rowH, height: 108}}>
-          {cells.map((d, i) => {
-            const id = isoDay(d);
-            const inMonth = d.getMonth() === view.m;
-            const weekend = d.getDay() === 0 || d.getDay() === 6;
-            const isT = id === isoDay(today);
-            const has = events.some(e => e.day === id);
-            return (
-              <span key={i} style={{display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
-                {inMonth && (
-                  <button type="button" className={`isle-cal-day tnum ${isT ? 'today' : ''} ${chosen === id && !isT ? 'chosen' : ''}`}
-                    style={{color: isT ? '#fff' : weekend ? 'rgba(255,255,255,.55)' : '#fff'}} onClick={e => { e.stopPropagation(); setChosen(id); }}>
-                    {d.getDate()}
-                  </button>
-                )}
-                {inMonth && has && <span style={{width: 3, height: 3, borderRadius: 2, marginTop: -1, background: isT ? '#fff' : 'rgba(255,255,255,.55)'}} />}
-              </span>
-            );
-          })}
-        </div>
+        <Month year={view.y} month={view.m} today={today} events={events} chosen={chosen} pick={setChosen} rows={106} />
       </div>
-      <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6}}>
+      <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 8, height: 20}}>
-          <span style={{fontSize: 14, fontWeight: 600, letterSpacing: -0.1}}>
-            {isToday ? 'Today, ' : ''}{chosenDate.getDate()} {MONTHS[chosenDate.getMonth()]}
-          </span>
-          {!isToday && (
-            <button type="button" className="isle-today-pill" onClick={e => { e.stopPropagation(); setChosen(isoDay(today)); setView({y: today.getFullYear(), m: today.getMonth()}); }}>Today</button>
-          )}
+          <span className="isle-heading">{isToday ? 'Today, ' : ''}{date.getDate()} {MONTHS[date.getMonth()]}</span>
+          {!isToday && <button type="button" className="isle-today-pill" onClick={goToday}>Today</button>}
         </div>
-        <label className="isle-cal-add" onClick={e => e.stopPropagation()}>
-          <Icon name="isle-plus-symbolic" size={13} style={{opacity: 0.5, marginRight: 8}} />
-          <input value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} placeholder={'Add event · e.g. Dinner 20:00'} />
-        </label>
-        <div className="isle-fade-y" style={{display: 'flex', flexDirection: 'column', gap: 4, overflowY: 'auto', flex: 1, scrollbarWidth: 'none'}}>
-          {dayEvents.length === 0 && <span style={{fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,.55)', padding: '6px 2px'}}>No events</span>}
-          {dayEvents.map(e => {
-            const color = e.own ? '255,159,10' : '10,132,255';
-            const past = isToday && (e.end ?? e.start ?? '99') < nowHM;
+        <form style={{display: 'flex', gap: 8}} onSubmit={e => { e.preventDefault(); save(); }}>
+          <label className="isle-cal-add">
+            <Icon name="isle-plus-symbolic" size={13} style={{opacity: 0.5, marginRight: 8}} />
+            <input value={draft} onChange={e => setDraft(e.target.value)} placeholder="New event" aria-label="New event" />
+          </label>
+          {time === null
+            ? <button type="button" className="isle-cal-action" onClick={() => setTime(clock(today))}><Icon name="isle-clock-symbolic" size={12} /> Time</button>
+            : <input type="time" value={time} onChange={e => setTime(e.target.value)} aria-label="Time" className="isle-cal-action tnum" />}
+          <button type="submit" disabled={!draft.trim()} className="isle-cal-action primary">{editing === null ? 'Add' : 'Save'}</button>
+        </form>
+        <div className="isle-fade-y isle-cal-events">
+          {list.length === 0 && <span className="isle-dim" style={{fontSize: 13, fontWeight: 600, padding: '6px 2px'}}>No events</span>}
+          {list.map((e, i) => {
+            const start = e.start ? minutesOf(e.start) : null, end = e.end ? minutesOf(e.end) : null;
+            const on = isToday && start !== null && end !== null && start <= now && now < end;
+            const past = isToday && start !== null && (end ?? start) < now;
+            const meta = on ? 'now' : [start !== null && end !== null && span(end - start), i === upcoming && `in ${span(start! - now)}`].filter(Boolean).join(' · ');
             return (
-              <div key={e.id} className="isle-cal-event" style={{background: `rgba(${color},.18)`, opacity: past ? 130 / 255 : 1}}>
-                <span style={{width: 3, alignSelf: 'stretch', borderRadius: 2, margin: '4px 0 4px 5px', background: `rgb(${color})`}} />
-                <span className="isle-ellipsis" style={{fontSize: 13, fontWeight: 600, flex: 1}}>{e.title}</span>
-                <span className="tnum" style={{fontSize: 11, fontWeight: 500, color: 'rgba(255,255,255,.65)', paddingRight: 4}}>
-                  {e.start ? `${e.start}${e.end ? ` – ${e.end}` : ''}` : 'All day'}
-                </span>
-              </div>
+              <Fragment key={e.id}>
+                {i === upcoming && nowLine}
+                <div className="isle-cal-event" style={{opacity: past ? 130 / 255 : 1}}>
+                  <span className="isle-cal-at tnum">{e.start ?? 'All day'}</span>
+                  <span className="isle-cal-bar" style={{background: e.own ? '#ff9f0a' : '#0a84ff'}} />
+                  <span className="isle-ellipsis" style={{fontSize: 13, fontWeight: 600, flex: 1}}>{e.title}</span>
+                  <span className="isle-cal-meta tnum" style={on ? {color: '#30d158', fontWeight: 600} : undefined}>{meta}</span>
+                  <button type="button" className="isle-cal-tool" aria-label={`Edit ${e.title}`} onClick={() => { setDraft(e.title); setTime(e.start ?? null); setEditing(e.id); }}><Icon name="isle-edit-symbolic" size={11} /></button>
+                  <button type="button" className="isle-cal-tool" aria-label={`Remove ${e.title}`} onClick={() => { keep(events.filter(x => x.id !== e.id)); if (editing === e.id) clear(); }}><Icon name="isle-close-symbolic" size={10} /></button>
+                </div>
+              </Fragment>
             );
           })}
         </div>

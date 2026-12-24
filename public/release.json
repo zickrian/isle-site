@@ -15,5 +15,6 @@
     "date": "22 Dec 2026",
     "tag": "v1.9.1",
     "setup": "https://github.com/zickrian/isle/releases/download/v1.9.1/isle-1.9.1-windows-x64-setup.exe"
-  }
+  },
+  "stars": 540
 }

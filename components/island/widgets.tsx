@@ -79,43 +79,48 @@ export function Ring({size, value, width = 3, color = '#fff', track = 0.18, chil
   return (
     <span style={{position: 'relative', width: size, height: size, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none'}}>
       <svg width={size} height={size} style={{position: 'absolute', inset: 0, transform: 'rotate(-90deg)'}}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`rgba(255,255,255,${track})`} strokeWidth={width} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round"
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={width} strokeOpacity={track} style={{stroke: color}} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={width} strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0, Math.min(1, shown)))}
-          style={{transition: sweep ? 'stroke-dashoffset 1000ms cubic-bezier(0.33, 1, 0.68, 1)' : 'stroke-dashoffset 300ms ease-out, stroke 200ms'}} />
+          // Its round ends would still draw a dot at nothing.
+          opacity={shown > 0 ? 1 : 0}
+          style={{stroke: color, transition: sweep ? 'stroke-dashoffset 1000ms cubic-bezier(0.33, 1, 0.68, 1)' : 'stroke-dashoffset 300ms ease-out, stroke 200ms'}} />
       </svg>
       {children}
     </span>
   );
 }
 
-/** Isle's slider: a 4 px track, a white fill and a knob that shows on hover. */
-export function Slider({value, onChange, style}: {value: number; onChange?: (v: number) => void; style?: CSSProperties}) {
+/** Isle's slider: a 4 px track, a white fill and a knob that shows on hover. The arrow keys move it by a twentieth. */
+export function Slider({value, onChange, label}: {value: number; onChange: (v: number) => void; label: string}) {
   const ref = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState(false);
   const pick = (clientX: number) => {
     const box = ref.current!.getBoundingClientRect();
-    onChange?.(Math.max(0, Math.min(1, (clientX - box.left) / box.width)));
+    onChange(Math.max(0, Math.min(1, (clientX - box.left) / box.width)));
   };
+  const at = Math.round(value * 100);
   return (
-    <div
-      ref={ref}
-      className="group"
-      style={{position: 'relative', height: 16, flex: 1, cursor: onChange ? 'pointer' : 'default', touchAction: 'none', ...style}}
-      onPointerDown={e => {
-        if (!onChange)
+    <div ref={ref} role="slider" tabIndex={0} aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={at}
+      className={`isle-slider ${drag ? 'drag' : ''}`}
+      onClick={e => e.stopPropagation()}
+      onKeyDown={e => {
+        const by = {ArrowLeft: -0.05, ArrowRight: 0.05}[e.key];
+        if (!by)
           return;
-        (e.target as HTMLElement).setPointerCapture(e.pointerId);
+        e.preventDefault();
+        onChange(Math.max(0, Math.min(1, value + by)));
+      }}
+      onPointerDown={e => {
+        e.currentTarget.setPointerCapture(e.pointerId);
         setDrag(true);
         pick(e.clientX);
       }}
       onPointerMove={e => drag && pick(e.clientX)}
       onPointerUp={() => setDrag(false)}
-    >
-      <div style={{position: 'absolute', left: 0, right: 0, top: 6, height: 4, borderRadius: 2, background: 'rgba(255,255,255,.2)'}} />
-      <div style={{position: 'absolute', left: 0, top: 6, height: 4, borderRadius: 2, background: '#fff', width: `${value * 100}%`}} />
-      <div className="opacity-0 group-hover:opacity-100" style={{position: 'absolute', top: 2, width: 12, height: 12, borderRadius: 6,
-        background: '#fff', left: `calc(${value * 100}% - 6px)`, transition: 'opacity 120ms', opacity: drag ? 1 : undefined}} />
+      onPointerCancel={() => setDrag(false)}>
+      <span className="isle-slider-fill" style={{width: `${value * 100}%`}} />
+      <span className="isle-slider-knob" style={{left: `${value * 100}%`}} />
     </div>
   );
 }
@@ -182,7 +187,7 @@ export function IconButton({icon, size = 16, onClick, label, pad = 6, round = fa
   icon: string; size?: number; onClick?: () => void; label: string; pad?: number; round?: boolean; style?: CSSProperties; active?: boolean;
 }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick}
+    <button type="button" aria-label={label} title={label} onClick={e => { e.stopPropagation(); onClick?.(); }}
       className={`isle-btn ${round ? 'isle-btn-round' : ''} ${active ? 'isle-btn-on' : ''}`} style={{padding: pad, ...style}}>
       <Icon name={icon} size={size} />
     </button>

@@ -1,26 +1,28 @@
 #!/usr/bin/env bash
-# Copies and converts Isle's assets into public/. The source folders are only read.
+# Copies Isle's icons and typeface from its repository, next to this one, into public/, and cuts the demo's album
+# covers and shelf pictures from Ubuntu's wallpapers (see CREDITS.md). The sources are only read.
+# Needs pyftsubset (pip install fonttools brotli), ffmpeg and cwebp.
 set -euo pipefail
 
-WD="$(cd "$(dirname "$0")/../.." && pwd)"
-ISLE="$WD/dynamic-island-main"
-AD="$WD/isle-ad"
-OUT="$(cd "$(dirname "$0")/.." && pwd)/public"
+SITE="$(cd "$(dirname "$0")/.." && pwd)"
+ISLE="${ISLE:-$SITE/../isle}"
+WALLPAPERS="${WALLPAPERS:-/usr/share/backgrounds}"
 
-mkdir -p "$OUT"/{icons,wallpapers,covers,fonts}
+cp "$ISLE"/gnome-extension/icons/*.svg "$SITE/public/icons/"
+cp "$ISLE/data/fonts/Inter-LICENSE.txt" "$SITE/public/fonts/"
+# Only the characters the page writes: 64 KB instead of 880.
+pyftsubset "$ISLE/data/fonts/InterVariable.ttf" --flavor=woff2 --output-file="$SITE/public/fonts/Inter.woff2" \
+  --unicodes="U+0020-007E,U+00A0-00FF,U+0130-0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+2713" \
+  --layout-features='kern,liga,calt,ccmp,locl,mark,mkmk,tnum,case'
 
-cp "$ISLE"/gnome-extension/icons/*.svg "$OUT/icons/"
-cp "$ISLE/data/fonts/InterVariable.ttf" "$ISLE/data/fonts/Inter-LICENSE.txt" "$OUT/fonts/"
-
-for w in dusk dawn graphite isle-dusk; do
-  [ -f "$OUT/wallpapers/$w.webp" ] || cwebp -quiet -q 80 -resize 2560 0 "$AD/public/wallpapers/$w.png" -o "$OUT/wallpapers/$w.webp"
-done
-
-for c in neon sunset tide; do
-  [ -f "$OUT/covers/$c.webp" ] || cwebp -quiet -q 86 -resize 256 256 "$AD/rig/assets/covers/$c.png" -o "$OUT/covers/$c.webp"
-done
-
-# Isle 1.7's Glass screenshots, for the showcase, the assistant and the pages.
-bash "$(dirname "$0")/screenshots.sh"
-
-du -sh "$OUT"/*
+# picture WALLPAPER NAME CROP (ffmpeg's width:height:x:y) SIZE
+picture() {
+  ffmpeg -v error -i "$WALLPAPERS/$1" -vf "crop=$3,scale=$4:flags=lanczos" -frames:v 1 -f image2pipe -c:v png - |
+    cwebp -quiet -q 84 -m 6 -sharp_yuv -o "$SITE/public/pictures/$2.webp" -- -
+}
+mkdir -p "$SITE/public/pictures"
+picture Northan_lights_by_mizuno.webp aurora "ih*0.86:ih*0.86:iw*0.10:ih*0.10" 640:640
+picture Monument_valley_by_orbitelambda.jpg valley "ih*0.86:ih*0.86:iw*0.17:ih*0.02" 640:640
+picture Clouds_by_Tibor_Mokanszki.jpg clouds "ih*0.62:ih*0.62:iw*0.46:ih*0.12" 640:640
+picture Fuji_san_by_amaral.png fuji "ih*1.0:ih*0.757:iw*0.22:ih*0.10" 420:318
+picture mendhak-Red_Acer.jpg acer "ih*1.0:ih*0.757:iw*0.26:ih*0.12" 420:318

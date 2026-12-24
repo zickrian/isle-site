@@ -57,7 +57,6 @@ export function BotCanvas({size, shape = 'circle', color = 'cloud', form = 'list
     const cr = canvas.getContext('2d')!;
     let pointer: {x: number; y: number} | null = null;
     let pointerAt = 0;
-    let visible = false;
     const onMove = (e: PointerEvent) => {
       const box = canvas.getBoundingClientRect();
       const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
@@ -65,23 +64,23 @@ export function BotCanvas({size, shape = 'circle', color = 'cloud', form = 'list
       pointerAt = performance.now();
     };
     window.addEventListener('pointermove', onMove, {passive: true});
-    const io = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-    });
-    io.observe(canvas);
     const start = performance.now();
-    const remove = addPainter(now => {
-      if (!visible)
-        return;
+    const paint = (now: number) => {
       const b = bot.current!;
       const recent = props.current.follow && pointer && now - pointerAt < 2500 ? pointer : null;
       b.step((now - start) / 1000, recent, props.current.level);
       cr.setTransform(dpr, 0, 0, dpr, 0, 0);
       cr.clearRect(0, 0, size, size);
       b.paint(cr, size);
+    };
+    let remove: (() => void) | undefined;
+    const io = new IntersectionObserver(([entry]) => {
+      remove?.();
+      remove = entry.isIntersecting ? addPainter(paint) : undefined;
     });
+    io.observe(canvas);
     return () => {
-      remove();
+      remove?.();
       io.disconnect();
       window.removeEventListener('pointermove', onMove);
     };

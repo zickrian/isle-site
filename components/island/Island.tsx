@@ -3,14 +3,15 @@
 // The island: a black notch drawn on a canvas whose size, corners and shoulders follow Isle's springs,
 // with the view for what it shows (closed, an alert, open, the assistant) cross-faded on top.
 
-import {AnimatePresence, motion} from 'motion/react';
+import {AnimatePresence, LazyMotion, MotionConfig, domAnimation} from 'motion/react';
+import * as m from 'motion/react-m';
 import {useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {GENTLE, ISLAND, Spring} from '@/lib/spring';
 import {paintRim, type RGB} from '@/lib/glow';
-import {traceNotch} from '@/lib/notch';
+import {traceNotch, traceNotchSides} from '@/lib/notch';
 import {paletteFor} from '@/lib/bot';
 import {coverColor} from '@/lib/colors';
-import {TRACKS} from './data';
+import {TRACKS, initialEvents} from './data';
 import {IsleContext, createIsleStore, useIsle, useIsleApi, type IsleInit, type IsleStore, type Presentation} from './store';
 import {Compact} from './Compact';
 import {Peek} from './Peek';
@@ -34,13 +35,19 @@ const DONE_GLOW: RGB[] = [[0.19, 0.82, 0.35], [0.35, 0.88, 0.75], [0.7, 0.94, 0.
 export function IsleProvider({init, children}: {init?: IsleInit; children: ReactNode}) {
   const [store] = useState(() => createIsleStore(init));
   useEffect(() => {
+    // Around the visitor's own time, which the page built ahead cannot know.
+    store.setState({events: initialEvents()});
     const t = setInterval(() => store.getState().tickTimer(), 1000);
     // The page's main island, for poking at from the console while developing.
     if (process.env.NODE_ENV !== 'production' && !init)
       (window as unknown as {__isle: typeof store}).__isle = store;
     return () => clearInterval(t);
   }, [store, init]);
-  return <IsleContext.Provider value={store}>{children}</IsleContext.Provider>;
+  return (
+    <IsleContext.Provider value={store}>
+      <MotionConfig reducedMotion="user"><LazyMotion features={domAnimation} strict>{children}</LazyMotion></MotionConfig>
+    </IsleContext.Provider>
+  );
 }
 
 /** What lights the island's edge now: its colours, how strong, and how loud. */
@@ -66,15 +73,25 @@ function auraFor(s: IsleStore, time: number): {colors: RGB[]; strength: number; 
   return null;
 }
 
-export function Island({areaHeight = 240, onReady}: {areaHeight?: number; onReady?: () => void}) {
+/** What shows through a glass island: a blurred picture of what is behind its area, and how much of it (0 is black). */
+export type Glass = {behind: HTMLCanvasElement | null; amount: number};
+
+/** `zoom`: how large it is drawn, at most; it shrinks as it opens where its container is too narrow. */
+export function Island({areaHeight = 240, zoom = 1, glass}: {areaHeight?: number; zoom?: number; glass?: Glass}) {
   const api = useIsleApi();
   const presentation = useIsle(s => s.presentation);
   const alertId = useIsle(s => s.alert?.id);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hitRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const scaleRef = useRef<HTMLDivElement>(null);
+  const look = useRef({zoom, glass});
+  look.current = {zoom, glass};
   const springs = useRef({
     w: new Spring(232, ISLAND), h: new Spring(32, ISLAND),
     r: new Spring(10, GENTLE), s: new Spring(7, GENTLE),
+    // The zoom, in thousandths, so the springs' own idea of "at rest" fits it.
+    z: new Spring(zoom * 1000, GENTLE),
   });
   const tint = useRef({wash: 0, aura: 0, color: [0, 0, 0] as RGB, auraColors: ASKING_GLOW, level: 0});
   const frame = useRef(0);
@@ -89,8 +106,8 @@ export function Island({areaHeight = 240, onReady}: {areaHeight?: number; onRead
     const canvas = canvasRef.current;
     if (!canvas)
       return;
-    const {w, h, r, s} = springs.current;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const {w, h, r, s, z} = springs.current;
+    const dpr = Math.min(2, window.devicePixelRatio || 1) * Math.max(1, look.current.zoom);
     const cssH = canvas.clientHeight;
     if (canvas.width !== Math.round(CANVAS_W * dpr) || canvas.height !== Math.round(cssH * dpr)) {
       canvas.width = Math.round(CANVAS_W * dpr);
@@ -109,8 +126,30 @@ export function Island({areaHeight = 240, onReady}: {areaHeight?: number; onRead
     const radius = Math.max(0, Math.min(r.value, height - shoulder, width / 2));
     const outline = () => traceNotch(cr, left, width, height, radius, shoulder);
     outline();
-    cr.fillStyle = '#000';
-    cr.fill();
+    const {behind, amount} = look.current.glass ?? {behind: null, amount: 0};
+    if (behind && amount > 0) {
+      cr.save();
+      cr.clip();
+      cr.drawImage(behind, 0, 0, CANVAS_W, cssH);
+      cr.fillStyle = `rgba(0,0,0,${1 - 0.72 * amount})`;
+      cr.fillRect(0, 0, CANVAS_W, height + 1);
+      // The rim, catching the light down the sides and along the bottom: it grows out of the screen's edge, so none
+      // of it lies along the top. Half of the stroke is inside the clip.
+      const rim = cr.createLinearGradient(0, 0, 0, Math.max(1, height));
+      rim.addColorStop(0, 'rgba(255,255,255,0)');
+      rim.addColorStop(Math.min(0.5, shoulder / Math.max(1, height)), 'rgba(255,255,255,0)');
+      rim.addColorStop(0.6, `rgba(255,255,255,${0.22 * amount})`);
+      rim.addColorStop(1, `rgba(255,255,255,${0.42 * amount})`);
+      traceNotchSides(cr, left, width, height, radius, shoulder);
+      cr.lineWidth = 2;
+      cr.strokeStyle = rim;
+      cr.stroke();
+      cr.restore();
+      outline();
+    } else {
+      cr.fillStyle = '#000';
+      cr.fill();
+    }
     const t = tint.current;
     if (t.wash > 0.002) {
       const [cr0, cg, cb] = t.color.map(v => Math.round(v * 255));
@@ -132,6 +171,8 @@ export function Island({areaHeight = 240, onReady}: {areaHeight?: number; onRead
       hit.style.width = `${width}px`;
       hit.style.height = `${height}px`;
     }
+    if (scaleRef.current)
+      scaleRef.current.style.transform = `scale(${z.value / 1000})`;
   }, []);
 
   const loop = useCallback(() => {
@@ -142,7 +183,7 @@ export function Island({areaHeight = 240, onReady}: {areaHeight?: number; onRead
       last = now;
       const sp = springs.current;
       let settled = true;
-      for (const spring of [sp.w, sp.h, sp.r, sp.s])
+      for (const spring of [sp.w, sp.h, sp.r, sp.s, sp.z])
         settled = spring.step(dt) && settled;
       const s = api.getState();
       const time = now / 1000;
@@ -170,6 +211,24 @@ export function Island({areaHeight = 240, onReady}: {areaHeight?: number; onRead
       frame.current = requestAnimationFrame(tick);
   }, [api, draw]);
 
+  // As large as `zoom` allows, and no wider than its container.
+  const fit = useCallback(() => {
+    // The first view reports its size before this is mounted; the effect below fits it then.
+    if (!rootRef.current)
+      return;
+    const sp = springs.current;
+    const room = (rootRef.current.clientWidth - 12) / (sp.w.target + 2 * sp.s.target);
+    sp.z.setTarget(1000 * Math.min(look.current.zoom, room));
+    loop();
+  }, [loop]);
+  useEffect(() => {
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(rootRef.current!);
+    return () => ro.disconnect();
+  }, [zoom, fit]);
+  useEffect(() => draw(), [glass, draw]);
+
   // Each view reports its size; the island's springs go there.
   const onSize = useCallback((key: string, w: number, h: number) => {
     if (key !== keyRef.current)
@@ -180,8 +239,8 @@ export function Island({areaHeight = 240, onReady}: {areaHeight?: number; onRead
     sp.h.setTarget(h);
     sp.r.setTarget(SHAPES[pres].radius);
     sp.s.setTarget(SHAPES[pres].shoulder);
-    loop();
-  }, [api, loop]);
+    fit();
+  }, [api, fit]);
 
   // Lyrics: the cover's colour.
   useEffect(() => api.subscribe((s, prev) => {
@@ -207,13 +266,12 @@ export function Island({areaHeight = 240, onReady}: {areaHeight?: number; onRead
     if (canvasRef.current)
       io.observe(canvasRef.current);
     draw();
-    onReady?.();
     return () => {
       io.disconnect();
       cancelAnimationFrame(frame.current);
       frame.current = 0;
     };
-  }, [api, draw, loop, onReady]);
+  }, [api, draw, loop]);
 
   // Which way the morph goes, for the views' slide.
   const prevKey = useRef(viewKey);
@@ -248,16 +306,17 @@ export function Island({areaHeight = 240, onReady}: {areaHeight?: number; onRead
     hv.inside = true;
     clearTimeout(hv.close);
     const s = api.getState();
-    if (s.presentation === 'peek') {
-      s.set({hold: true});
-      return;
-    }
-    armOpen(e.clientX, e.clientY);
+    s.set({hold: true});
+    if (s.presentation !== 'peek')
+      armOpen(e.clientX, e.clientY);
   };
   const onMove = (e: React.PointerEvent) => {
     if (e.pointerType === 'touch')
       return;
     const hv = hover.current;
+    // It was already here when the page came alive.
+    if (!hv.inside)
+      onEnter(e);
     if (Math.hypot(e.clientX - hv.x, e.clientY - hv.y) > HOVER_SLOP && api.getState().presentation === 'compact')
       armOpen(e.clientX, e.clientY);
   };
@@ -268,10 +327,10 @@ export function Island({areaHeight = 240, onReady}: {areaHeight?: number; onRead
     hv.inside = false;
     clearTimeout(hv.timer);
     const s = api.getState();
+    s.set({hold: false});
     if (s.presentation === 'expanded')
       hv.close = setTimeout(() => api.getState().close(), CLOSE_DELAY);
     if (s.presentation === 'peek') {
-      s.set({hold: false});
       const alert = s.alert;
       if (alert && Number.isFinite(alert.duration))
         hv.close = setTimeout(() => {
@@ -286,14 +345,25 @@ export function Island({areaHeight = 240, onReady}: {areaHeight?: number; onRead
       s.open();
   };
 
+  // Files held over it: it opens where they can be dropped.
+  const onDragEnter = (e: React.DragEvent) => {
+    const s = api.getState();
+    if (!e.dataTransfer.types.includes('Files') || s.presentation === 'voice' || (s.presentation === 'expanded' && s.tab === 'shelf'))
+      return;
+    s.set({shelf: 'files'});
+    s.open('shelf');
+  };
+
   // Taps elsewhere and Escape close it.
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
-      const hit = hitRef.current;
-      if (!hit || hit.contains(e.target as Node))
+      if (e.pointerType !== 'touch')
         return;
+      // A finger holds it from its first tap on it to the first one elsewhere.
+      const on = hitRef.current!.contains(e.target as Node);
       const s = api.getState();
-      if (e.pointerType === 'touch' && s.presentation === 'expanded')
+      s.set({hold: on});
+      if (!on && s.presentation === 'expanded')
         s.close();
     };
     const onKey = (e: KeyboardEvent) => {
@@ -323,16 +393,18 @@ export function Island({areaHeight = 240, onReady}: {areaHeight?: number; onRead
   };
 
   return (
-    <div className="isle-root" style={{position: 'relative', width: '100%', height: areaHeight}}>
-      <canvas ref={canvasRef} aria-hidden
-        style={{position: 'absolute', top: 0, left: '50%', width: CANVAS_W, height: areaHeight, transform: 'translateX(-50%)', pointerEvents: 'none'}} />
-      <div ref={hitRef} onPointerEnter={onEnter} onPointerLeave={onLeave} onPointerMove={onMove} onClick={onClick}
-        style={{position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: 232, height: 32}}>
-        <AnimatePresence initial={false} custom={growing}>
-          <ViewFrame key={viewKey} viewKey={viewKey} growing={growing} onSize={onSize}>
-            {views[presentation]}
-          </ViewFrame>
-        </AnimatePresence>
+    <div ref={rootRef} className={`isle-root ${glass && glass.amount > 0.04 ? 'isle-glass' : ''}`} style={{height: areaHeight}}>
+      <div ref={scaleRef} className="isle-scale">
+        <canvas ref={canvasRef} aria-hidden
+          style={{position: 'absolute', top: 0, left: '50%', width: CANVAS_W, height: areaHeight, transform: 'translateX(-50%)'}} />
+        <div ref={hitRef} onPointerEnter={onEnter} onPointerLeave={onLeave} onPointerMove={onMove} onDragEnter={onDragEnter} onClick={onClick}
+          className="isle-hit" style={{width: 232, height: 32}}>
+          <AnimatePresence initial={false} custom={growing}>
+            <ViewFrame key={viewKey} viewKey={viewKey} growing={growing} onSize={onSize}>
+              {views[presentation]}
+            </ViewFrame>
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   );
@@ -357,10 +429,10 @@ function ViewFrame({viewKey, growing, onSize, children}: {viewKey: string; growi
   }, [viewKey, onSize]);
   return (
     <div style={{position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)'}}>
-      <motion.div ref={ref} custom={growing} variants={variants} initial="enter" animate="center" exit="exit"
+      <m.div ref={ref} custom={growing} variants={variants} initial="enter" animate="center" exit="exit"
         style={{width: 'max-content'}}>
         {children}
-      </motion.div>
+      </m.div>
     </div>
   );
 }

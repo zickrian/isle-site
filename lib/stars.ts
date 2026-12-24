@@ -1,6 +1,7 @@
 // Isle's star count on GitHub, asked once per visit and kept for the rest of it. Imported by client components only.
 
 import {useEffect, useState} from 'react';
+import {STARS} from './site';
 
 const KEY = 'isle-stars';
 const FRESH = 60 * 60 * 1000;
@@ -28,12 +29,12 @@ async function ask(): Promise<number | null> {
   }
 }
 
-/** The count, or null until it is known (or if GitHub can't be reached). */
+/** The count: as it was when the site was built, until GitHub has answered. */
 export function useStars() {
-  const [stars, setStars] = useState<number | null>(null);
+  const [stars, setStars] = useState(STARS);
   useEffect(() => {
     let on = true;
-    (asking ??= ask()).then(n => on && setStars(n));
+    (asking ??= ask()).then(n => on && n !== null && setStars(n));
     return () => {
       on = false;
     };

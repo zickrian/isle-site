@@ -56,31 +56,31 @@ export function Download() {
   }, [open]);
 
   return (
-    <div ref={box} className="relative inline-flex shrink-0">
+    <div ref={box} className="relative inline-flex shrink-0 gap-[3px]">
       <a href={mine?.href ?? '#install'}
-        className="inline-flex items-center gap-2 whitespace-nowrap rounded-l-full bg-white py-3 pl-5 pr-4 text-[14.5px] font-semibold text-black transition-opacity hover:opacity-90">
+        className="btn btn-light">
         {mine?.mark}
         {mine?.label ?? 'Get Isle free'}
       </a>
       <button type="button" aria-expanded={open} aria-label="Every download" onClick={() => setOpen(o => !o)}
-        className="inline-flex items-center rounded-r-full border-l border-black/10 bg-white py-3 pl-3 pr-4 text-black transition-opacity hover:opacity-90">
+        className="btn btn-light !px-4">
         <span className={`inline-flex transition-transform duration-300 ${open ? 'rotate-180' : ''}`}>
           <Icon name="isle-chevron-down-symbolic" size={11} />
         </span>
       </button>
       {open && (
-        <div className="absolute left-1/2 top-full z-30 mt-2 w-[min(360px,calc(100vw-32px))] -translate-x-1/2 rounded-[18px] bg-[#1c1c1f]/95 p-1.5 text-left shadow-[0_20px_60px_rgba(0,0,0,.55)] backdrop-blur-xl hairline">
+        <div className="panel swap absolute left-1/2 top-full -translate-x-1/2 z-30 mt-2 w-[min(370px,calc(100vw-36px))] p-2.5 text-left">
           <ul>
             {CHOICES.map(c => {
               const body = (
                 <>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center text-white/85">{c.mark}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center text-tide">{c.mark}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] font-medium text-white">{c.title}</span>
-                    <span className="block text-[12.5px] text-white/50">{c.note}</span>
+                    <span className="block text-[14px] font-semibold text-foam">{c.title}</span>
+                    <span className="block text-[12.5px] text-soft">{c.note}</span>
                   </span>
-                  <span className={`shrink-0 text-[10.5px] font-semibold uppercase tracking-[0.08em] ${c.href ? 'text-white/45' : 'text-[#ffb44d]'}`}>
-                    {c.href ? 'Available' : 'Soon'}
+                  <span className={`shrink-0 font-mono text-[11.5px] font-medium ${c.href ? 'text-tide' : 'text-faint'}`}>
+                    {c.href ? 'get' : 'soon'}
                   </span>
                 </>
               );
@@ -88,15 +88,15 @@ export function Download() {
                 <li key={c.key}>
                   {c.href ? (
                     <a href={c.href} onClick={() => setOpen(false)}
-                      className="flex items-center gap-3 rounded-[12px] px-2.5 py-2 transition-colors hover:bg-white/[.07]">{body}</a>
+                      className="px flex items-center gap-3 px-2.5 py-2 [--edge:transparent] [--hot:#143c5f]">{body}</a>
                   ) : (
-                    <span aria-disabled className="flex items-center gap-3 rounded-[12px] px-2.5 py-2 opacity-60">{body}</span>
+                    <span aria-disabled className="flex items-center gap-3 px-2.5 py-2 opacity-60">{body}</span>
                   )}
                 </li>
               );
             })}
           </ul>
-          <p className="border-t border-white/[.08] px-2.5 pb-1.5 pt-2.5 text-[12px] text-white/40">
+          <p className="mt-1.5 border-t border-line px-2.5 pb-1 pt-2.5 font-mono text-[12px] text-faint">
             Isle {RELEASE.version} · free and open source
           </p>
         </div>
