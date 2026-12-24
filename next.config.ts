@@ -1,6 +1,6 @@
 import type {NextConfig} from 'next';
 
-// GitHub Pages serves the site under /isle-site (set by its workflow); empty locally.
+// The path the site is served under: the root of getisle.tech, unless a build sets another.
 const basePath = process.env.BASE_PATH ?? '';
 
 const nextConfig: NextConfig = {

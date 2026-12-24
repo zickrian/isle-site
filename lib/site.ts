@@ -6,7 +6,7 @@ export const REPO = 'https://github.com/zickrian/isle';
 /** Where people can buy Isle's maker a coffee. */
 export const SUPPORT = 'https://sociabuzz.com/zickrian/tribe';
 /** The page's own address, for link previews and search engines. */
-export const SITE = 'https://zickrian.me/isle-site/';
+export const SITE = 'https://getisle.tech/';
 
 /** One system's newest release and its files' download links (only those the release has). */
 export type SystemRelease = {version: string; date: string; tag: string; tarball?: string; deb?: string; rpm?: string; setup?: string};

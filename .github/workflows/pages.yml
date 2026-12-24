@@ -42,7 +42,7 @@ jobs:
           }
           linux="$(newest isle-VERSION-x86_64-linux.tar.gz)"
           windows="$(newest isle-VERSION-windows-x64-setup.exe)"
-          page="$(curl -fsSL --retry 3 https://zickrian.me/isle-site/release.json || echo '{}')"
+          page="$(curl -fsSL --retry 3 https://getisle.tech/release.json || echo '{}')"
           live_linux="$(jq -r '.linux.version // .version // empty' <<< "$page")"
           live_windows="$(jq -r '.windows.version // empty' <<< "$page")"
           echo "GitHub: Linux $linux, Windows ${windows:-none}; live page: Linux ${live_linux:-unknown}, Windows ${live_windows:-none}"
@@ -69,7 +69,6 @@ jobs:
       - run: pnpm lint
       - run: pnpm build
         env:
-          BASE_PATH: /isle-site
           GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@v3
         with:
