@@ -13,7 +13,7 @@ import {useIsleApi, type IsleStore} from '../island/store';
 type Page = {art: keyof typeof ARTS; title: string; body: string; wide?: string; open?: (s: IsleStore) => void};
 
 const PAGES: Page[] = [
-  {art: 'house', title: 'Home', body: 'The cards you pick on one page: your music, messages, timer, reminders and month.', wide: 'md:col-span-2', open: s => s.open('home')},
+  {art: 'house', title: 'Home', body: 'The cards you pick on one page: your music, messages, timer, reminders, month and how busy your computer is.', wide: 'md:col-span-2', open: s => s.open('home')},
   {art: 'record', title: 'Music', body: 'Any player, with its cover, controls and output.', open: s => { s.set({musicMode: 'player'}); s.open('music'); }},
   {art: 'microphone', title: 'Synced lyrics', body: 'The line being sung, in the colour of the cover.', open: s => { s.set({musicMode: 'lyrics', playing: true}); s.open('music'); }},
   {art: 'sparkle', title: 'Assistant', body: 'Type, or ask aloud on Linux. Every command waits for Run.', open: s => s.openVoice()},
@@ -26,7 +26,7 @@ const PAGES: Page[] = [
   {art: 'headphones', title: 'Devices', body: 'Every Bluetooth device, with its battery.', open: s => s.open('devices')},
   {art: 'gauge', title: 'AI usage', body: 'How much of each AI plan is used, at a glance.', open: s => s.open('usage')},
   {art: 'bars', title: 'Screen time', body: 'Where your day goes. It stays on your computer.'},
-  {art: 'graph', title: 'System', body: 'Processor, memory, graphics and network over the last minute.', wide: 'lg:col-span-2', open: s => s.open('system')},
+  {art: 'graph', title: 'System', body: 'Processor, graphics, memory and network over the last minute. On Windows, the disk too.', wide: 'lg:col-span-2', open: s => s.open('system')},
 ];
 
 function Card({page}: {page: Page}) {

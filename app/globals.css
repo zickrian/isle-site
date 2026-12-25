@@ -88,7 +88,7 @@ html::-webkit-scrollbar { display: none; }
   .bar-row, .bar-glass { animation: gather linear both; animation-timeline: scroll(root); animation-range: 0 160px; }
   .bar-glass { animation-name: glass; }
 }
-@keyframes gather { from { max-width: min(1240px, 100vw); } to { max-width: min(930px, 100vw); } }
+@keyframes gather { from { max-width: min(1240px, 100vw); } to { max-width: min(1080px, 100vw); } }
 @keyframes glass { from { opacity: 0; } }
 .bar-mark { position: absolute; left: 0; bottom: -3px; width: 15px; height: 3px; margin-left: -7.5px; background: repeating-linear-gradient(90deg, #ffc46b 0 3px, transparent 0 6px);
   transform: translateX(var(--x)); transition: transform 420ms var(--ease-out), opacity 200ms; }

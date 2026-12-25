@@ -10,6 +10,7 @@
   --timer: #ff9f0a;
   --dim: rgba(255, 255, 255, 0.55); --badge-line: #000;
   position: relative; width: 100%; overflow-x: clip; pointer-events: none;
+  --give: scale 200ms cubic-bezier(0.33, 1, 0.68, 1);
   font-family: var(--font-inter), sans-serif; color: #fff; user-select: none; -webkit-user-select: none;
 }
 /* On glass the surfaces are light let through, and what is dim is a step brighter. */
@@ -52,6 +53,20 @@
 .isle-empty-title { font-size: 15px; font-weight: 600; letter-spacing: -0.1px; }
 .isle-empty-hint { font-size: 12px; color: rgba(255, 255, 255, 0.5); }
 
+/* What answers a touch (motion.js TOUCH): what a button holds draws in about 4 px and comes back, its own size stays; a
+   card or a row only dims. .isle-in holds a button's words. */
+.isle-in { display: inline-flex; align-items: center; justify-content: center; gap: inherit; transition: var(--give); }
+:is(.isle-btn, .isle-call-btn, .isle-cal-chev, .isle-cal-tool, .isle-step-btn, .isle-header-mic, .isle-voice-action, .isle-voice-stop, .isle-voice-send, .isle-dismiss, .isle-rem-remove, .isle-tile-remove, .isle-clip-actions button) > * { transition: var(--give); }
+:is(.isle-home-card, .isle-output-row, .isle-tile-copy) > * { transition: opacity 200ms cubic-bezier(0.33, 1, 0.68, 1); }
+@media (prefers-reduced-motion: no-preference) {
+  button:enabled:active > .isle-in { scale: 0.92; transition-duration: 80ms; }
+  :is(.isle-tab, .isle-segmented-icons .isle-segment):active > span:first-child,
+  button:enabled:active > :is(.isle-btn, .isle-call-btn) > *,
+  :is(.isle-btn, .isle-cal-chev, .isle-cal-tool, .isle-step-btn, .isle-header-mic, .isle-voice-action, .isle-voice-stop, .isle-voice-send, .isle-dismiss, .isle-rem-remove, .isle-tile-remove, .isle-clip-actions button):enabled:active > * { scale: 0.84; transition-duration: 80ms; }
+  :is(.isle-output-row, .isle-tile-copy):active > *,
+  .isle-home-card:active:not(:has(:is(button, [role="slider"]):active)) > * { opacity: 0.73; transition-duration: 80ms; }
+}
+
 /* Closed */
 .isle-compact-row { display: flex; align-items: center; justify-content: space-between; padding: 0 14px; gap: 10px; }
 .isle-compact-slot { display: inline-flex; align-items: center; flex: none; height: 32px; }
@@ -67,7 +82,8 @@
 .isle-peek-ring-badge { width: 26px; height: 26px; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
 .isle-peek-status { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
 .isle-peek-title { font-size: 14px; font-weight: 600; line-height: 1.3; }
-.isle-peek-subtitle { font-size: 12px; color: rgba(255, 255, 255, 0.5); line-height: 1.35; }
+.isle-peek-subtitle { font-size: 13px; color: rgba(255, 255, 255, 0.75); line-height: 1.35; }
+.isle-glass .isle-peek-subtitle { color: rgba(255, 255, 255, 0.83); }
 .isle-peek-code { font-family: var(--mono); font-size: 12px; color: rgba(255, 255, 255, 0.9); margin-top: 6px; padding: 5px 9px; border-radius: 8px; background-color: rgba(255, 255, 255, 0.08); align-self: flex-start; white-space: pre-wrap; }
 .isle-peek-actions { display: flex; gap: 8px; padding-top: 9px; }
 .isle-peek-actions .isle-pill-small { padding: 5px 14px; }
@@ -80,7 +96,7 @@
 .isle-header { height: 32px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 20px; flex: none; }
 .isle-tabs { display: flex; gap: 2px; }
 .isle-tab { position: relative; padding: 4px 10px; border-radius: 999px; display: inline-flex; align-items: center; transition: background-color 150ms; color: #fff; }
-.isle-tab > span:first-child { opacity: 0.55; transition: opacity 150ms; display: inline-flex; }
+.isle-tab > span:first-child { opacity: 0.55; transition: opacity 150ms, var(--give); display: inline-flex; }
 .isle-tab:hover { background-color: rgba(255, 255, 255, 0.05); }
 .isle-tab:hover > span:first-child { opacity: 0.78; }
 .isle-tab-on, .isle-tab-on:hover { background-color: var(--tab); }
@@ -158,10 +174,14 @@
 .isle-home-caption { flex: none; display: flex; align-items: flex-start; gap: 6px; height: 24px; margin-bottom: 6px; font-size: 12px; font-weight: 600; line-height: 16px; color: rgba(255, 255, 255, 0.68); }
 .isle-home-news { padding: 0 6px; border-radius: 99px; background: #ff453a; color: #fff; font-weight: 700; }
 .isle-home-quiet { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding-bottom: 20px; font-size: 12px; color: rgba(255, 255, 255, 0.55); }
+.isle-home-tiles { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; }
+.isle-home-tile { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); }
+.isle-home-tile-name { display: flex; justify-content: space-between; font-size: 10px; font-weight: 500; line-height: 13px; color: rgba(255, 255, 255, 0.6); }
+.isle-home-tile-figure { display: block; font-size: 13px; font-weight: 700; line-height: 16px; }
 .isle-home-row { display: flex; align-items: flex-start; gap: 6px; }
 .isle-home-row-title, .isle-home-row > .isle-rem-text { padding: 0; font-size: 12px; font-weight: 600; line-height: 15px; }
 .isle-home-row-detail { font-size: 11px; line-height: 14px; color: rgba(255, 255, 255, 0.55); }
-.isle-glass .isle-home-row-detail, .isle-glass .isle-home-quiet { color: rgba(255, 255, 255, 0.7); }
+.isle-glass :is(.isle-home-row-detail, .isle-home-quiet, .isle-home-tile-name) { color: rgba(255, 255, 255, 0.7); }
 /* On up to two lines. */
 .isle-home-lines { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .isle-home-month { width: 100%; max-width: 252px; margin: 0 auto; }
@@ -270,7 +290,7 @@ button.isle-cal-day:hover { background: rgba(255, 255, 255, 0.12); }
 .isle-header-date { font-size: 13px; color: rgba(255, 255, 255, 0.9); white-space: nowrap; }
 .isle-scale { position: absolute; inset: 0; transform-origin: 50% 0; }
 .isle-hit { position: absolute; top: 0; left: 50%; transform: translateX(-50%); pointer-events: auto; }
-.isle-narrow .isle-cal-meta, .isle-narrow .isle-cal-action svg { display: none; }
+.isle-narrow .isle-cal-meta, .isle-narrow .isle-cal-action [aria-hidden] { display: none; }
 .isle-narrow .isle-header { padding: 0 16px 0 12px; }
 .isle-narrow .isle-tab { padding: 5px 8px; }
 .isle-narrow .isle-header-date, .isle-narrow .isle-header-gear, .isle-narrow .isle-header-mic,

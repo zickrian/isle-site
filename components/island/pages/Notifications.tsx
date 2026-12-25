@@ -23,7 +23,7 @@ export function NotificationsPage() {
           <Icon name={dnd ? 'isle-bell-off' : 'isle-bell'} size={13} />
         </button>
         {list.length > 0 && (
-          <button type="button" className="isle-pill isle-pill-small" style={{padding: '5px 12px', lineHeight: '15px'}} onClick={() => api.getState().set({notifications: []})}>Clear</button>
+          <button type="button" className="isle-pill isle-pill-small" style={{padding: '5px 12px', lineHeight: '15px'}} onClick={() => api.getState().set({notifications: []})}><span className="isle-in">Clear</span></button>
         )}
       </div>
       <AnimatePresence initial={false}>
@@ -52,7 +52,7 @@ export function NotificationsPage() {
                       </div>
                       {n.actions.length > 0 && (
                         <div className="isle-notification-actions">
-                          {n.actions.map(a => <button key={a} type="button" className="isle-pill isle-pill-small" onClick={() => remove(n.id)}>{a}</button>)}
+                          {n.actions.map(a => <button key={a} type="button" className="isle-pill isle-pill-small" onClick={() => remove(n.id)}><span className="isle-in">{a}</span></button>)}
                         </div>
                       )}
                     </div>

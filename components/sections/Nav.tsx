@@ -37,7 +37,7 @@ function useReading() {
 
 function Logo() {
   return (
-    <a href={`${HOME}#`} className="flex items-center gap-2.5 text-[18px] font-semibold tracking-[-0.045em] text-foam">
+    <a href={`${HOME}#`} className="flex items-center justify-self-start gap-2.5 text-[18px] font-semibold tracking-[-0.045em] text-foam">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={asset('/icon.svg')} width={24} height={24} alt="" className="rounded-[5px]" />
       Isle
@@ -55,6 +55,16 @@ function Star() {
       <span className="max-[359px]:hidden">Star</span>
       {/* Wide enough for any count, so a new one never moves the bar. */}
       <span aria-hidden className="min-w-[calc(4ch+10px)] border-l border-abyss/25 pl-2.5 text-center">{formatStars(stars)}</span>
+    </a>
+  );
+}
+
+/** Where to buy Isle's maker a coffee. Beside the links there is room for its word from 1100 px. */
+function Coffee() {
+  return (
+    <a href={SUPPORT} title="Buy me a coffee" aria-label="Buy me a coffee" className="btn btn-light !h-9 !gap-2.5 !px-3 !py-2 !text-[13px]">
+      <Icon name="isle-coffee-symbolic" size={17} />
+      <span className="max-[1100px]:hidden">Coffee</span>
     </a>
   );
 }
@@ -129,10 +139,11 @@ export function Nav({here}: {here?: string}) {
 
   return (
     <header className="bar">
-      <div className="wrap bar-row relative flex h-16 items-center justify-between">
+      {/* The links stand in the middle, and give way where the buttons need the room. */}
+      <div className="wrap bar-row relative flex h-16 items-center justify-between min-[900px]:grid min-[900px]:grid-cols-[1fr_auto_1fr] min-[900px]:gap-x-6">
         <span aria-hidden className="px bar-glass -z-10" />
         <Logo />
-        <nav aria-label="Isle" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 max-[899px]:hidden">
+        <nav aria-label="Isle" className="relative max-[900px]:hidden">
           <ul ref={row} className="relative flex">
             {LINKS.map(l => (
               <li key={l.key}><a href={l.href} aria-current={at === l.key ? (here ? 'page' : 'true') : undefined} className="pick !px-3 !py-2 !text-foam">{l.label}</a></li>
@@ -140,7 +151,8 @@ export function Nav({here}: {here?: string}) {
           </ul>
           <span aria-hidden className="bar-mark" style={{'--x': `${mark ?? 0}px`, opacity: at && mark !== null ? 1 : 0} as CSSProperties} />
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-end gap-2">
+          <Coffee />
           <Star />
           <Menu here={at} />
         </div>

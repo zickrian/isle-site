@@ -81,7 +81,7 @@ export function CalendarPage() {
       <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 8, height: 20}}>
           <span className="isle-heading">{isToday ? 'Today, ' : ''}{date.getDate()} {MONTHS[date.getMonth()]}</span>
-          {!isToday && <button type="button" className="isle-today-pill" onClick={goToday}>Today</button>}
+          {!isToday && <button type="button" className="isle-today-pill" onClick={goToday}><span className="isle-in">Today</span></button>}
         </div>
         <form style={{display: 'flex', gap: 8}} onSubmit={e => { e.preventDefault(); save(); }}>
           <label className="isle-cal-add">
@@ -89,12 +89,17 @@ export function CalendarPage() {
             <input value={draft} onChange={e => setDraft(e.target.value)} placeholder="New event" aria-label="New event" />
           </label>
           {time === null
-            ? <button type="button" className="isle-cal-action" onClick={() => setTime(clock(today))}><Icon name="isle-clock-symbolic" size={12} /> Time</button>
+            ? <button type="button" className="isle-cal-action" onClick={() => setTime(clock(today))}><span className="isle-in"><Icon name="isle-clock-symbolic" size={12} /> Time</span></button>
             : <input type="time" value={time} onChange={e => setTime(e.target.value)} aria-label="Time" className="isle-cal-action tnum" />}
-          <button type="submit" disabled={!draft.trim()} className="isle-cal-action primary">{editing === null ? 'Add' : 'Save'}</button>
+          <button type="submit" disabled={!draft.trim()} className="isle-cal-action primary"><span className="isle-in">{editing === null ? 'Add' : 'Save'}</span></button>
         </form>
         <div className="isle-fade-y isle-cal-events">
-          {list.length === 0 && <span className="isle-dim" style={{fontSize: 13, fontWeight: 600, padding: '6px 2px'}}>No events</span>}
+          {list.length === 0 && (
+            <span className="isle-empty isle-dim" style={{margin: 'auto', fontSize: 13, fontWeight: 500}}>
+              <Icon name="isle-calendar-check" size={24} />
+              {isToday ? 'Nothing for today' : 'Nothing for this day'}
+            </span>
+          )}
           {list.map((e, i) => {
             const start = e.start ? minutesOf(e.start) : null, end = e.end ? minutesOf(e.end) : null;
             const on = isToday && start !== null && end !== null && start <= now && now < end;

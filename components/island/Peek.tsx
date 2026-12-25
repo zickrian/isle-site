@@ -107,7 +107,7 @@ function Pill({children, kind = 'grey', onClick, style}: {children: ReactNode; k
   return (
     <button type="button" onClick={e => { e.stopPropagation(); onClick?.(); }}
       className={`isle-pill isle-pill-small ${kind === 'accent' ? 'isle-pill-accent' : kind === 'white' ? 'isle-pill-white' : ''}`} style={style}>
-      {children}
+      <span className="isle-in">{children}</span>
     </button>
   );
 }
@@ -247,7 +247,7 @@ export function Peek() {
     break;
   case 'notification':
     body = <Row badge={<span className="m-ring" style={{display: 'flex', padding: 2}}><AppTile app={(d.badge as AppName) ?? 'mail'} size={28} /></span>} title={d.title ?? 'Ana'}
-      subtitle={d.body ?? 'Lunch at 12? I booked the place by the park.'}
+      subtitle={d.body ?? 'Lunch at 12? I booked us a table.'}
       accessory={<Pill onClick={() => api.getState().dismissAlert()}>{d.action ?? 'Reply'}</Pill>} />;
     break;
   case 'pomodoro':

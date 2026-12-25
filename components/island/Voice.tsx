@@ -76,7 +76,7 @@ export function VoiceView() {
         <span className="isle-voice-text">{v.first ? 'How can I help?' : 'Ask anything'}</span>
         <div className="isle-voice-ideas">
           {IDEAS.map(idea => (
-            <button key={idea} type="button" className="isle-voice-idea" onClick={e => { e.stopPropagation(); send(idea); }}>{idea}</button>
+            <button key={idea} type="button" className="isle-voice-idea" onClick={e => { e.stopPropagation(); send(idea); }}><span className="isle-in">{idea}</span></button>
           ))}
         </div>
       </div>
@@ -139,14 +139,14 @@ export function VoiceView() {
               <span className="isle-card-risk" style={{flex: 1}}><Icon name="isle-lock-symbolic" size={12} /><span className="isle-card-risk-text">{c.risk}</span></span>
             )}
             {running ? (
-              <button type="button" className="isle-pill isle-pill-small" style={{padding: '5px 14px'}} onClick={e => e.stopPropagation()}>Stop</button>
+              <button type="button" className="isle-pill isle-pill-small" style={{padding: '5px 14px'}} onClick={e => e.stopPropagation()}><span className="isle-in">Stop</span></button>
             ) : (
               <>
                 <button type="button" className="isle-pill isle-pill-small isle-card-btn" onClick={e => { e.stopPropagation(); api.getState().denyCard(); }}>
-                  Deny <span className="isle-card-key">esc</span>
+                  <span className="isle-in">Deny <span className="isle-card-key">esc</span></span>
                 </button>
                 <button type="button" className="isle-pill isle-pill-small isle-pill-white isle-card-btn" onClick={e => { e.stopPropagation(); api.getState().runCard(); }}>
-                  Run <span className="isle-card-key" style={{color: 'rgba(0,0,0,.45)'}}>{'↩'}</span>
+                  <span className="isle-in">Run <span className="isle-card-key" style={{color: 'rgba(0,0,0,.45)'}}>{'↩'}</span></span>
                 </button>
               </>
             )}

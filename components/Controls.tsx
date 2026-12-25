@@ -39,7 +39,7 @@ export function Controls() {
       </Group>
       <Group label="Your day">
         <Chip icon={<Icon name="isle-video-symbolic" size={14} />} onClick={alert('meeting')}>Meeting in 5 min</Chip>
-        <Chip icon={<Icon name="isle-bell" size={14} />} onClick={alert('notification', {title: 'Ana', body: 'Lunch at 12? I booked the place by the park.', action: 'Reply', badge: 'mail'})}>Message</Chip>
+        <Chip icon={<Icon name="isle-bell" size={14} />} onClick={alert('notification', {title: 'Ana', body: 'Lunch at 12? I booked us a table.', action: 'Reply', badge: 'mail'})}>Message</Chip>
         <Chip icon={<Icon name="isle-tasks" size={14} />} onClick={alert('reminder', {text: 'Send the launch notes to Ana'})}>Reminder</Chip>
         <Chip icon={<Icon name="isle-gauge" size={14} />} onClick={alert('usage')}>Plan limit</Chip>
       </Group>

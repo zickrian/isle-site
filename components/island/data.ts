@@ -79,7 +79,7 @@ export type CalEvent = {id: number; day: string; title: string; start?: string; 
 
 export type Notification = {id: number; app: AppName; title: string; body: string; time: string; actions: string[]};
 export const NOTIFICATIONS: Notification[] = [
-  {id: 1, app: 'mail', title: 'Ana', body: 'Lunch at 12? I booked the place by the park.', time: 'now', actions: ['Reply', 'Mark as read']},
+  {id: 1, app: 'mail', title: 'Ana', body: 'Lunch at 12? I booked us a table.', time: 'now', actions: ['Reply', 'Mark as read']},
   {id: 2, app: 'chat', title: 'Design team', body: 'Rafi: the new icons are in the shared folder', time: '5m', actions: ['Reply']},
   {id: 3, app: 'update', title: 'Updates ready', body: 'Restart to finish installing 3 updates', time: '1h', actions: ['Restart']},
   {id: 4, app: 'calendar', title: 'Design review', body: 'Tomorrow at 14:00 · Room 3', time: '2h', actions: []},

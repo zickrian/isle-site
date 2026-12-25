@@ -26,7 +26,7 @@
 .isle-segment:hover { color: #fff; background-color: rgba(255, 255, 255, 0.05); }
 .isle-segment.on { color: #fff; background: var(--segment); box-shadow: var(--segment-shade); }
 .isle-segmented-icons .isle-segment { padding: 5px 7px; color: #fff; }
-.isle-segmented-icons .isle-segment > span { transition: opacity 120ms; }
+.isle-segmented-icons .isle-segment > span { transition: opacity 120ms, var(--give); }
 .isle-segmented-icons.chosen .isle-segment:not(.on):not(:hover) > span { opacity: 0.51; }
 .isle-glass .isle-segment { color: rgba(255, 255, 255, 0.73); }
 .isle-glass .isle-segment.on, .isle-glass .isle-segmented-icons .isle-segment { color: #fff; }
@@ -116,7 +116,7 @@
 .isle-reminders-title { font-size: 14px; font-weight: 600; letter-spacing: -0.1px; color: #ff9f0a; }
 .isle-glass .isle-reminders-title { color: #fff; }
 .isle-rem-row { display: flex; align-items: flex-start; gap: 10px; min-height: 24px; }
-.isle-check { width: 18px; height: 18px; border-radius: 9px; border: 1.5px solid rgba(255, 255, 255, 0.32); margin-top: 3px; flex: none; display: flex; align-items: center; justify-content: center; transition: border-color 160ms; }
+.isle-check { width: 18px; height: 18px; border-radius: 9px; border: 1.5px solid rgba(255, 255, 255, 0.32); margin-top: 2px; flex: none; display: flex; align-items: center; justify-content: center; transition: border-color 160ms; }
 button.isle-check:hover { border-color: rgba(255, 255, 255, 0.6); }
 .isle-check.faint { border-color: rgba(255, 255, 255, 0.14); }
 .isle-check.on, button.isle-check.on:hover { border-color: #ff9f0a; }

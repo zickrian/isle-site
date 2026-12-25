@@ -132,7 +132,7 @@ export function ShelfPage() {
         <div className="isle-segmented" role="group" aria-label="Shelf">
           {(['clipboard', 'files'] as const).map(name => (
             <button key={name} type="button" aria-pressed={half === name} className={`isle-segment ${half === name ? 'on' : ''}`} onClick={() => api.getState().set({shelf: name})}>
-              {name === 'clipboard' ? 'Clipboard' : 'Files'}
+              <span className="isle-in">{name === 'clipboard' ? 'Clipboard' : 'Files'}</span>
             </button>
           ))}
         </div>
@@ -160,7 +160,7 @@ export function ShelfPage() {
             )}
             {confirming ? (
               <button type="button" className="isle-pill isle-pill-small" style={{padding: '5px 12px', lineHeight: '15px'}}
-                onClick={() => { api.getState().set({clips: clips.filter(c => c.pinned)}); confirm(null); }}>Clear all</button>
+                onClick={() => { api.getState().set({clips: clips.filter(c => c.pinned)}); confirm(null); }}><span className="isle-in">Clear all</span></button>
             ) : (
               <RoundButton icon="isle-trash" size={14} label="Clear the clipboard history" onClick={() => confirm(true)} last />
             )}
@@ -170,7 +170,7 @@ export function ShelfPage() {
             <span role="status" className={`isle-shelf-hint isle-ellipsis ${drag || note ? 'active' : ''}`}>{hint}</span>
             <button type="button" className="isle-pill isle-pill-small" style={{padding: '5px 12px 5px 10px', gap: 5, lineHeight: '15px'}} aria-label="Share the Shelf with your phone"
               onClick={() => say(narrow ? 'On your desktop: a code to scan' : 'On your desktop, this shows a code for your phone to scan')}>
-              <Icon name="isle-smartphone-symbolic" size={13} /> Phone
+              <span className="isle-in"><Icon name="isle-smartphone-symbolic" size={13} /> Phone</span>
             </button>
           </>
         )}

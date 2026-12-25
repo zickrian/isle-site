@@ -22,7 +22,7 @@ async function until(done: () => boolean, alive: () => boolean) {
 
 const ALERTS: [AlertKind, Record<string, unknown>?][] = [
   ['meeting'],
-  ['notification', {title: 'Ana', body: 'Lunch at 12? I booked the place by the park.', action: 'Reply', badge: 'mail'}],
+  ['notification', {title: 'Ana', body: 'Lunch at 12? I booked us a table.', action: 'Reply', badge: 'mail'}],
   ['bluetooth'],
   ['charging'],
   ['reminder', {text: 'Send the launch notes to Ana'}],

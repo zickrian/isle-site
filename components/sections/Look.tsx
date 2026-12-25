@@ -77,7 +77,7 @@ const PLAYING: IsleInit = {presentation: 'expanded', tab: 'home', locked: true, 
 
 const WAYS = [
   {title: 'Four looks', body: 'Black, Glass, Clear Glass and Crystal on GNOME. Black and Glass on Windows.'},
-  {title: 'A notch or a pill', body: 'Hanging from the edge, or floating just below it, round all over. GNOME.'},
+  {title: 'A notch or a pill', body: 'Hanging from the edge, or floating just below it, round all over.'},
   {title: 'On every display', body: 'One screen or all of them. Point at one, and the island comes to you.'},
   {title: 'Your keys, your pace', body: 'A shortcut for any page, and an island that opens as fast as you like.'},
 ];

@@ -54,13 +54,13 @@ function Now({more}: {more: () => void}) {
         <div className="isle-dim tnum" style={{fontSize: 12, padding: '2px 0 12px'}}>{note(t, now)}</div>
         <div className="isle-timer-buttons">
           <button type="button" className="isle-timer-button" disabled={!t.started} onClick={e => { e.stopPropagation(); api.getState().resetTimer(); }}>
-            <Icon name="isle-reset" size={13} /> Reset
+            <span className="isle-in"><Icon name="isle-reset" size={13} /> Reset</span>
           </button>
           <button type="button" className="isle-timer-button go" style={{background: color, color: '#000'}}
             onClick={e => { e.stopPropagation(); api.getState().startTimer(); }}>
-            <Icon name={t.running ? 'isle-pause-symbolic' : 'isle-play-symbolic'} size={13} /> {t.running ? 'Pause' : t.started ? 'Resume' : 'Start'}
+            <span className="isle-in"><Icon name={t.running ? 'isle-pause-symbolic' : 'isle-play-symbolic'} size={13} /> {t.running ? 'Pause' : t.started ? 'Resume' : 'Start'}</span>
           </button>
-          <button type="button" className="isle-timer-button" onClick={e => { e.stopPropagation(); more(); }}>More</button>
+          <button type="button" className="isle-timer-button" onClick={e => { e.stopPropagation(); more(); }}><span className="isle-in">More</span></button>
         </div>
       </div>
     </div>
@@ -78,14 +78,14 @@ function More({done}: {done: () => void}) {
   return (
     <div className="isle-more" onClick={e => e.stopPropagation()}>
       <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-        <button type="button" className="isle-pill isle-pill-small" onClick={done}>Back</button>
+        <button type="button" className="isle-pill isle-pill-small" onClick={done}><span className="isle-in">Back</span></button>
         <span className="isle-heading">More</span>
-        <button type="button" className="isle-pill isle-pill-small" onClick={done}>Done</button>
+        <button type="button" className="isle-pill isle-pill-small" onClick={done}><span className="isle-in">Done</span></button>
       </div>
       <div style={{display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6}}>
         {PRESETS.map((p, i) => (
           <button key={p.work} type="button" aria-pressed={i === preset} className={`isle-pill tnum ${i === preset ? 'isle-pill-white' : 'isle-pill-small'}`}
-            onClick={() => set(p)}>{p.work} / {p.brk}</button>
+            onClick={() => set(p)}><span className="isle-in">{p.work} / {p.brk}</span></button>
         ))}
         <span className={`isle-pill ${preset < 0 ? 'isle-pill-white' : 'isle-pill-small'}`}>Custom</span>
       </div>

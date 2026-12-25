@@ -4,11 +4,11 @@ import {Ascii} from '../Ascii';
 import {Reveal} from '../Reveal';
 import {Opening} from '../Type';
 
-/** From Isle 1.9.1's README, under Resource usage. */
+/** From Isle 1.9.2's README, under Resource usage. */
 const COSTS = [
   {value: '0%', label: 'of your CPU while idle, on GNOME'},
   {value: '8 MB', label: 'of memory for its service on Linux'},
-  {value: '20 MB', label: 'of memory for the whole app on Windows'},
+  {value: '<20 MB', label: 'of memory for the whole app on Windows'},
   {value: '0', label: 'frames drawn while closed and idle'},
 ];
 

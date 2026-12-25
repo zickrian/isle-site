@@ -2,7 +2,7 @@
 
 // Home (pages/home.js): a card for each page picked; a card opens its page.
 
-import type {CSSProperties, ReactNode} from 'react';
+import {useEffect, useState, type CSSProperties, type ReactNode} from 'react';
 import {MONTHS, Month} from '../Month';
 import {AppTile} from '../AppTile';
 import {TRACKS} from '../data';
@@ -10,6 +10,7 @@ import {timerShare, useIsle, useIsleApi, type Tab} from '../store';
 import {useTicking} from '../useTicking';
 import {Icon, Ring, fmt, useNow} from '../widgets';
 import {Progress, Transport} from './Music';
+import {LOADS, degrees, drift} from './System';
 
 /** The whole card opens its page; what is on it (buttons, the slider) acts by itself. */
 function Card({page, name, className = '', style, children}: {page: Tab; name: string; className?: string; style?: CSSProperties; children: ReactNode}) {
@@ -66,7 +67,7 @@ function TimerCard() {
 }
 
 /** A card's caption: its page's icon and name, dim, and how many wait there. */
-function Caption({icon, name, children}: {icon: string; name: string; children: ReactNode}) {
+function Caption({icon, name, children}: {icon: string; name: string; children?: ReactNode}) {
   return (
     <div className="isle-home-caption">
       <Icon name={icon} size={14} style={{opacity: 0.6}} />
@@ -121,8 +122,8 @@ function RemindersCard() {
       </Caption>
       {shown.length === 0 && <Quiet icon="isle-tasks">All done</Quiet>}
       {shown.map(r => (
-        <div key={r.id} className="isle-home-row" style={{paddingBottom: 6}}>
-          <button type="button" role="checkbox" aria-checked={r.done} aria-label={r.text} className={`isle-check ${r.done ? 'on' : ''}`} style={{marginTop: 1}}
+        <div key={r.id} className="isle-home-row" style={{minHeight: 26, paddingBottom: 6}}>
+          <button type="button" role="checkbox" aria-checked={r.done} aria-label={r.text} className={`isle-check ${r.done ? 'on' : ''}`} style={{marginTop: -2}}
             onClick={e => { e.stopPropagation(); tick(r.id, !r.done); }}>
             <span className="isle-check-dot" />
           </button>
@@ -150,13 +151,42 @@ function CalendarCard() {
   );
 }
 
-/** Two rows, as Isle lays out more than three cards (homeRules.js); a narrow screen has no room for the month. */
+const TILES = [
+  {name: 'CPU', icon: 'isle-cpu'}, {name: 'GPU', icon: 'isle-gpu'}, {name: 'Memory', icon: 'isle-memory'}, {name: 'Disk', icon: 'isle-disk'},
+] as const;
+
+/** Four readings, two by two, each its icon in a ring as long as its share (pages/systemTiles.js). */
+function SystemCard() {
+  const [shares, setShares] = useState<number[]>(() => TILES.map(({name}) => LOADS[name].middle));
+  useEffect(() => {
+    const timer = setInterval(() => setShares(all => all.map((v, i) => drift(v, LOADS[TILES[i].name]))), 2000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <Card page="system" name="System">
+      <Caption icon="isle-laptop-symbolic" name="System" />
+      <div className="isle-home-tiles">
+        {TILES.map(({name, icon}, i) => (
+          <div key={name} className="isle-home-tile">
+            <Ring size={28} width={2.5} value={shares[i]}><Icon name={icon} size={13} /></Ring>
+            <span style={{flex: 1, minWidth: 0}}>
+              <span className="isle-home-tile-name tnum"><span>{name}</span>{name === 'CPU' && <span>{degrees(shares[i])}°</span>}</span>
+              <span className="isle-home-tile-figure tnum">{Math.round(shares[i] * 100)}%</span>
+            </span>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+/** Two rows, as Isle lays out more than three cards (homeRules.js); a narrow screen has no room for the month and the tiles. */
 export function HomePage() {
   const narrow = useIsle(s => s.narrow);
   return (
     <div className="isle-home">
-      <div><MusicCard /><NotificationsCard /></div>
-      <div><TimerCard /><RemindersCard />{!narrow && <CalendarCard />}</div>
+      <div><MusicCard /><NotificationsCard />{!narrow && <TimerCard />}</div>
+      <div>{narrow && <TimerCard />}<RemindersCard />{!narrow && <><CalendarCard /><SystemCard /></>}</div>
     </div>
   );
 }
